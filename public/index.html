@@ -7,41 +7,27 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    :root {
-      color-scheme: light;
-    }
     html, body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
-    }
-    .dark body {
-      color-scheme: dark;
     }
     .char-card {
       transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-    .char-card:hover {
-      transform: translateY(-2px);
-    }
-    .char-card:active {
-      transform: scale(0.97);
-    }
-    .char-card.eliminated .elim-overlay {
-      opacity: 1;
-      pointer-events: none;
-    }
+    .char-card:hover { transform: translateY(-2px); }
+    .char-card:active { transform: scale(0.97); }
+    .char-card.eliminated .elim-overlay { opacity: 1; pointer-events: none; }
     .char-card.eliminated img,
-    .char-card.eliminated .avatar-wrap {
-      filter: saturate(0.35) brightness(0.92);
-    }
+    .char-card.eliminated .avatar-wrap { filter: saturate(0.35) brightness(0.92); }
     .elim-overlay {
       opacity: 0;
       transition: opacity 0.18s ease;
-      background: linear-gradient(165deg, rgba(220, 38, 38, 0.72), rgba(153, 27, 27, 0.80));
+      background: linear-gradient(165deg, rgba(220, 38, 38, 0.72), rgba(153, 27, 27, 0.82));
     }
     .secret-badge-glow {
       box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.9), 0 8px 20px -4px rgba(109, 40, 217, 0.45);
@@ -50,54 +36,26 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-in {
-      animation: fadeSlideUp 0.25s ease-out both;
-    }
+    .animate-in { animation: fadeSlideUp 0.25s ease-out both; }
     @keyframes pulseBorder {
       0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
       50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
     }
-    .pulse-guess {
-      animation: pulseBorder 1.8s infinite;
-    }
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.55);
-      border-radius: 9999px;
-    }
+    .pulse-guess { animation: pulseBorder 1.8s infinite; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.55); border-radius: 9999px; }
   </style>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#f5f3ff',
-              100: '#ede9fe',
-              500: '#7c3aed',
-              600: '#6d28d9',
-              700: '#5b21b6'
-            }
-          }
-        }
-      }
-    };
+    tailwind.config = { darkMode: 'class' };
   </script>
 </head>
 <body class="min-h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
-  <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Modal Container -->
   <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div id="modal-content" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scroll animate-in p-5 sm:p-6"></div>
   </div>
 
-  <!-- Top App Bar -->
   <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur border-b border-slate-200 dark:border-slate-800">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
       <button id="btn-logo-home" class="flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white hover:opacity-85 transition">
@@ -108,6 +66,7 @@
       </button>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
+        <span id="conn-dot" title="Sunucu bağlantısı" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
         <span id="header-room-badge" class="hidden px-2.5 py-1 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 text-xs font-bold tracking-wider"></span>
         <button id="btn-mute" title="Sesi Aç/Kapat" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i data-lucide="volume-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
@@ -122,33 +81,21 @@
     </div>
   </header>
 
-  <!-- Main Dynamic View -->
   <main id="app" class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8"></main>
 
   <script>
     // =========================================================================
-    //  SAFE STORAGE & AUDIO SYNTHESIS
+    //  STORAGE & SOUND EFFECTS
     // =========================================================================
     const safeStorage = {
-      get(key, fallback = null) {
-        try {
-          const v = localStorage.getItem(key);
-          return v ? JSON.parse(v) : fallback;
-        } catch {
-          return fallback;
-        }
+      get(k, fb = null) {
+        try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; }
       },
-      set(key, val) {
-        try {
-          localStorage.setItem(key, JSON.stringify(val));
-        } catch {
-          // Storage blocked or quota exceeded
-        }
+      set(k, v) {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
       },
-      remove(key) {
-        try {
-          localStorage.removeItem(key);
-        } catch {}
+      remove(k) {
+        try { localStorage.removeItem(k); } catch {}
       }
     };
 
@@ -157,28 +104,26 @@
       muted: false,
       unlock() {
         if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+          const A = window.AudioContext || window.webkitAudioContext;
+          if (A) this.ctx = new A();
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       },
-      tone(freq, dur = 0.08, type = 'sine', gainVal = 0.07) {
+      tone(freq, dur = 0.08, type = 'sine', g = 0.07) {
         if (this.muted) return;
         this.unlock();
         if (!this.ctx) return;
         try {
-          const osc = this.ctx.createOscillator();
+          const o = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-          gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+          o.type = type;
+          o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(g, this.ctx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
-          osc.connect(gain);
+          o.connect(gain);
           gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + dur);
+          o.start();
+          o.stop(this.ctx.currentTime + dur);
         } catch {}
       },
       click() { this.tone(520, 0.05, 'triangle', 0.05); },
@@ -186,16 +131,12 @@
       restore() { this.tone(440, 0.08, 'sine', 0.05); },
       select() { this.tone(620, 0.1, 'sine', 0.06); setTimeout(() => this.tone(780, 0.12, 'sine', 0.05), 65); },
       message() { this.tone(580, 0.08, 'sine', 0.05); setTimeout(() => this.tone(740, 0.1, 'sine', 0.05), 75); },
-      win() {
-        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.08), i * 110));
-      },
-      lose() {
-        [392, 349, 311, 261].forEach((f, i) => setTimeout(() => this.tone(f, 0.25, 'sawtooth', 0.05), i * 120));
-      }
+      win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.08), i * 110)); },
+      lose() { [392, 349, 311, 261].forEach((f, i) => setTimeout(() => this.tone(f, 0.25, 'sawtooth', 0.05), i * 120)); }
     };
 
     // =========================================================================
-    //  40 STANDARD CHARACTERS (NORMAL MODE) WITH TRAIT-BASED SVG AVATARS
+    //  40 STANDARD CHARACTERS (NORMAL MODE)
     // =========================================================================
     const DEFAULT_CHARACTER_SPECS = [
       { id: 1,  name: 'Ahmet',   g: 'm', skin: '#f1c27d', hair: '#2c1b18', style: 'short',   glasses: true,  hat: false, beard: 'full',     shirt: '#2563eb', bg: '#dbeafe', acc: false },
@@ -241,8 +182,7 @@
     ];
 
     function buildAvatarSvg(s) {
-      let backHair = '';
-      let frontHair = '';
+      let backHair = '', frontHair = '';
       if (s.style === 'long') {
         backHair = `<path d="M22 44 C22 18, 78 18, 78 44 L80 84 C70 86, 30 86, 20 84 Z" fill="${s.hair}"/>`;
         frontHair = `<path d="M27 39 C30 22, 70 22, 73 39 C64 31, 36 31, 27 39 Z" fill="${s.hair}"/>`;
@@ -260,32 +200,12 @@
       } else if (s.style === 'short') {
         frontHair = `<path d="M26 42 C27 20, 73 20, 74 42 C66 31, 34 31, 26 42 Z" fill="${s.hair}"/>`;
       }
-
-      const hat = s.hat ? `
-        <path d="M24 31 C28 14, 72 14, 76 31 Z" fill="#1e293b"/>
-        <rect x="18" y="29" width="64" height="6" rx="3" fill="#0f172a"/>
-        <rect x="27" y="25" width="46" height="4" rx="2" fill="#f59e0b"/>
-      ` : '';
-
-      const glasses = s.glasses ? `
-        <g stroke="#1e293b" stroke-width="2.6" fill="rgba(255,255,255,0.28)">
-          <rect x="33" y="42" width="14" height="10" rx="3.5"/>
-          <rect x="53" y="42" width="14" height="10" rx="3.5"/>
-          <line x1="47" y1="47" x2="53" y2="47"/>
-        </g>
-      ` : '';
-
-      let facialHair = '';
-      if (s.beard === 'full') {
-        facialHair = `<path d="M30 56 C32 76, 68 76, 70 56 C65 61, 35 61, 30 56 Z" fill="${s.hair}" opacity="0.92"/>`;
-      } else if (s.beard === 'mustache') {
-        facialHair = `<path d="M38 59 C44 55, 48 56, 50 58 C52 56, 56 55, 62 59 C57 62, 53 62, 50 60 C47 62, 43 62, 38 59 Z" fill="${s.hair}"/>`;
-      }
-
-      const earrings = s.acc ? `
-        <circle cx="27" cy="54" r="2.8" fill="#f59e0b"/>
-        <circle cx="73" cy="54" r="2.8" fill="#f59e0b"/>
-      ` : '';
+      const hat = s.hat ? `<path d="M24 31 C28 14, 72 14, 76 31 Z" fill="#1e293b"/><rect x="18" y="29" width="64" height="6" rx="3" fill="#0f172a"/><rect x="27" y="25" width="46" height="4" rx="2" fill="#f59e0b"/>` : '';
+      const glasses = s.glasses ? `<g stroke="#1e293b" stroke-width="2.6" fill="rgba(255,255,255,0.28)"><rect x="33" y="42" width="14" height="10" rx="3.5"/><rect x="53" y="42" width="14" height="10" rx="3.5"/><line x1="47" y1="47" x2="53" y2="47"/></g>` : '';
+      const facialHair = s.beard === 'full'
+        ? `<path d="M30 56 C32 76, 68 76, 70 56 C65 61, 35 61, 30 56 Z" fill="${s.hair}" opacity="0.92"/>`
+        : (s.beard === 'mustache' ? `<path d="M38 59 C44 55, 48 56, 50 58 C52 56, 56 55, 62 59 C57 62, 53 62, 50 60 C47 62, 43 62, 38 59 Z" fill="${s.hair}"/>` : '');
+      const earrings = s.acc ? `<circle cx="27" cy="54" r="2.8" fill="#f59e0b"/><circle cx="73" cy="54" r="2.8" fill="#f59e0b"/>` : '';
 
       return `<svg viewBox="0 0 100 100" class="w-full h-full block" aria-hidden="true">
         <rect width="100" height="100" fill="${s.bg}"/>
@@ -308,12 +228,7 @@
     }
 
     function getDefaultCharacters() {
-      return DEFAULT_CHARACTER_SPECS.map(s => ({
-        id: s.id,
-        name: s.name,
-        image: '',
-        svgSpec: s
-      }));
+      return DEFAULT_CHARACTER_SPECS.map(s => ({ id: s.id, name: s.name, image: '', svgSpec: s }));
     }
 
     const SAMPLE_CUSTOM_NAMES = [
@@ -328,240 +243,110 @@
     ];
 
     // =========================================================================
-    //  CLIENT / ROOM / MULTI-TAB REAL-TIME ENGINE
+    //  SOCKET.IO REAL-TIME ONLINE CLIENT
     // =========================================================================
-    // NOTE: In a single-file browser app, BroadcastChannel + localStorage
-    // provides genuine real-time multi-tab synchronization with room codes,
-    // strict max-2-player enforcement, turn validation, and private secret
-    // characters stored per-player (never broadcast to the opponent until reveal).
-    // For cross-device online play over the internet, the companion server zip
-    // provides the authoritative Node.js + Socket.IO backend.
-    const ROOM_PREFIX = 'ben_kimim_room_';
-    const SECRET_PREFIX = 'ben_kimim_secret_'; // Strictly private per player-room key
-    const CLIENT_ID_KEY = 'ben_kimim_client_id';
-    const PLAYER_NAME_KEY = 'ben_kimim_player_name';
-    const LAST_ROOM_KEY = 'ben_kimim_last_room';
-    const THEME_KEY = 'ben_kimim_theme';
-
-    let myClientId = safeStorage.get(CLIENT_ID_KEY);
-    if (!myClientId) {
-      myClientId = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-      safeStorage.set(CLIENT_ID_KEY, myClientId);
-    }
-
-    // Separate tab instance ID so opening two tabs on the same browser acts as 2 distinct players!
-    let tabSessionId = null;
-    try {
-      tabSessionId = sessionStorage.getItem('ben_kimim_tab_id');
-      if (!tabSessionId) {
-        tabSessionId = 't_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-        sessionStorage.setItem('ben_kimim_tab_id', tabSessionId);
-      }
-    } catch {
-      tabSessionId = 't_' + Math.random().toString(36).slice(2, 10);
-    }
-
-    const bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('ben_kimim_channel_v1') : null;
+    const SESSION_KEY = 'bk_online_session';
+    const PLAYER_NAME_KEY = 'bk_player_name';
+    const THEME_KEY = 'bk_theme';
 
     const appState = {
       view: 'menu', // menu | mode-select | custom-setup | join | lobby | game | howto | settings
       playerName: safeStorage.get(PLAYER_NAME_KEY, 'Oyuncu'),
       theme: safeStorage.get(THEME_KEY, 'light'),
+      connected: false,
       roomCode: null,
-      room: null,
-      mySecretId: null, // Only MY secret character ID
-      eliminatedIds: new Set(), // Strictly independent per player
+      token: null,
+      mySlot: null, // 0 or 1
+      room: null, // Authoritative server-serialized state (never includes opponent secret until gameover!)
+      eliminatedIds: new Set(),
       customDraft: Array.from({ length: 40 }, (_, i) => ({ id: i + 1, name: '', image: '' })),
-      customTargetMode: 'create', // create | join-edit
-      singleDeviceBotMode: false, // Allows instant 1-tab play against a smart friend-simulator bot
-      botSecretId: null,
-      botEliminatedIds: new Set(),
-      opponentDisconnected: false,
       questionInput: '',
       timerInterval: null,
-      heartbeatInterval: null,
-      lastBotReplyTimeout: null,
-      opponentLastSeen: Date.now()
+      prevPhase: null,
+      prevRoundId: null
     };
 
     function applyTheme() {
-      if (appState.theme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
+      document.documentElement.classList.toggle('dark', appState.theme === 'dark');
     }
     applyTheme();
 
-    // Generate unique 6-character room code like A7K92B
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let tries = 0; tries < 20; tries++) {
-        code = '';
-        for (let i = 0; i < 6; i++) {
-          code += chars[Math.floor(Math.random() * chars.length)];
-        }
-        if (!safeStorage.get(ROOM_PREFIX + code)) return code;
-      }
-      return code;
+    const socket = io({ autoConnect: true, reconnection: true, reconnectionAttempts: Infinity, reconnectionDelay: 1000 });
+
+    function updateConnDot() {
+      const dot = document.getElementById('conn-dot');
+      if (!dot) return;
+      dot.className = `w-2.5 h-2.5 rounded-full transition-colors ${appState.connected ? 'bg-emerald-500' : 'bg-red-500 animate-pulse'}`;
+      dot.title = appState.connected ? 'Sunucuya bağlı' : 'Bağlantı koptu, yeniden bağlanılıyor...';
     }
 
-    function saveRoom(room) {
-      safeStorage.set(ROOM_PREFIX + room.code, room);
-      if (bc) {
-        bc.postMessage({ type: 'ROOM_UPDATE', code: room.code, room, senderTab: tabSessionId });
-      }
-    }
-
-    function loadRoom(code) {
-      return safeStorage.get(ROOM_PREFIX + code, null);
-    }
-
-    function getMySecretKey(code) {
-      return `${SECRET_PREFIX}${code}_${tabSessionId}`;
-    }
-
-    function saveMySecret(code, charId) {
-      appState.mySecretId = charId;
-      safeStorage.set(getMySecretKey(code), charId);
-    }
-
-    function getElimKey(code) {
-      return `ben_kimim_elim_${code}_${tabSessionId}`;
-    }
-
-    function saveMyElims() {
-      if (!appState.roomCode) return;
-      safeStorage.set(getElimKey(appState.roomCode), Array.from(appState.eliminatedIds));
-    }
-
-    function loadMyElims(code) {
-      const arr = safeStorage.get(getElimKey(code), []);
-      appState.eliminatedIds = new Set(Array.isArray(arr) ? arr : []);
-    }
-
-    function getPlayerRole(room = appState.room) {
-      if (!room) return null;
-      if (room.players[0] && room.players[0].id === tabSessionId) return 0;
-      if (room.players[1] && room.players[1].id === tabSessionId) return 1;
-      return null;
-    }
-
-    function getOpponentRole(role) {
-      return role === 0 ? 1 : 0;
-    }
-
-    // Listen to real-time updates from other browser tabs
-    if (bc) {
-      bc.onmessage = (e) => {
-        const msg = e.data;
-        if (!msg || !appState.roomCode || msg.code !== appState.roomCode) return;
-        if (msg.type === 'HEARTBEAT' && msg.senderTab !== tabSessionId) {
-          appState.opponentLastSeen = Date.now();
-          if (appState.opponentDisconnected) {
-            appState.opponentDisconnected = false;
-            showToast('Rakip yeniden bağlandı!', 'success');
+    socket.on('connect', () => {
+      appState.connected = true;
+      updateConnDot();
+      // Sayfa yenilendiyse veya bağlantı koptuysa otomatik geri bağlan!
+      const saved = safeStorage.get(SESSION_KEY);
+      if (saved && saved.code && saved.token && !appState.room) {
+        socket.emit('room:join', {
+          code: saved.code,
+          token: saved.token,
+          name: appState.playerName
+        }, (res) => {
+          if (res && res.ok) {
+            appState.roomCode = res.code;
+            appState.token = res.token;
+            appState.mySlot = res.slot;
+            appState.room = res.state;
+            appState.eliminatedIds = new Set(Array.isArray(res.eliminatedIds) ? res.eliminatedIds : []);
+            appState.prevPhase = res.state.phase;
+            appState.prevRoundId = res.state.roundId;
+            appState.view = res.state.phase === 'lobby' ? 'lobby' : 'game';
+            if (res.state.phase === 'playing') startGameTimer();
+            showToast(`${res.code} odasına geri bağlandın!`, 'success');
             render();
+          } else {
+            safeStorage.remove(SESSION_KEY);
           }
-          return;
-        }
-        if (msg.type === 'ROOM_UPDATE' && msg.senderTab !== tabSessionId) {
-          appState.room = msg.room;
-          appState.opponentLastSeen = Date.now();
-          appState.opponentDisconnected = false;
-          handleRoomPhaseSync();
-          render();
-        }
-        if (msg.type === 'GUESS_REQUEST' && msg.senderTab !== tabSessionId) {
-          // Verify opponent's guess against MY privately stored secret!
-          const mySecret = appState.mySecretId ?? safeStorage.get(getMySecretKey(appState.roomCode));
-          const correct = Number(msg.guessedId) === Number(mySecret);
-          const room = loadRoom(appState.roomCode);
-          if (!room) return;
-          const oppIdx = getOpponentRole(getPlayerRole(room));
-          const myIdx = getPlayerRole(room);
-          room.phase = 'gameover';
-          room.finishedAt = Date.now();
-          room.winnerIdx = correct ? oppIdx : myIdx;
-          room.guessInfo = {
-            guesserIdx: oppIdx,
-            guessedCharId: msg.guessedId,
-            correct
-          };
-          room.revealedSecrets = room.revealedSecrets || {};
-          room.revealedSecrets[myIdx] = mySecret;
-          room.revealedSecrets[oppIdx] = msg.guesserSecretId;
-          saveRoom(room);
-          appState.room = room;
-          if (room.winnerIdx === myIdx) SFX.win(); else SFX.lose();
-          render();
-        }
-        if (msg.type === 'REVEAL_SECRET_REPLY' && msg.senderTab !== tabSessionId) {
-          // Handled via room update
-        }
-      };
-    }
-
-    // Fallback storage event listener (cross-tab reliability)
-    window.addEventListener('storage', (e) => {
-      if (appState.roomCode && e.key === ROOM_PREFIX + appState.roomCode && e.newValue) {
-        try {
-          appState.room = JSON.parse(e.newValue);
-          appState.opponentLastSeen = Date.now();
-          appState.opponentDisconnected = false;
-          handleRoomPhaseSync();
-          render();
-        } catch {}
+        });
       }
     });
 
-    function handleRoomPhaseSync() {
-      const r = appState.room;
-      if (!r) return;
-      if (r.phase === 'gameover' && appState.view === 'game') {
-        const myIdx = getPlayerRole(r);
-        if (r.winnerIdx === myIdx) {
-          fireConfetti();
-          SFX.win();
-        } else {
-          SFX.lose();
-        }
+    socket.on('disconnect', () => {
+      appState.connected = false;
+      updateConnDot();
+    });
+
+    socket.on('room:state', (state) => {
+      const wasPhase = appState.prevPhase;
+      const wasRound = appState.prevRoundId;
+      appState.room = state;
+      appState.prevPhase = state.phase;
+      appState.prevRoundId = state.roundId;
+
+      if (wasRound !== null && state.roundId !== wasRound) {
+        appState.eliminatedIds = new Set();
       }
-      if ((r.phase === 'select-secret' || r.phase === 'playing') && appState.view === 'lobby') {
+      if (state.phase === 'select-secret' && appState.view === 'lobby') {
         appState.view = 'game';
         SFX.select();
       }
-      if (r.phase === 'lobby' && appState.view === 'game') {
-        // Restarted / rematch reset
-        appState.mySecretId = null;
-        safeStorage.remove(getMySecretKey(r.code));
+      if (state.phase === 'playing' && wasPhase === 'select-secret') {
+        startGameTimer();
+        SFX.select();
+      }
+      if (state.phase === 'lobby' && appState.view === 'game') {
         appState.eliminatedIds = new Set();
-        saveMyElims();
+        appState.view = 'lobby';
       }
-      if (r.phase === 'select-secret' && r.roundId !== appState.lastRoundId) {
-        appState.lastRoundId = r.roundId;
-        appState.mySecretId = safeStorage.get(getMySecretKey(r.code), null);
-        loadMyElims(r.code);
+      if (state.phase === 'gameover' && wasPhase !== 'gameover') {
+        if (state.winnerIdx === appState.mySlot) { fireConfetti(); SFX.win(); }
+        else { SFX.lose(); }
       }
-    }
+      render();
+    });
 
-    function startHeartbeat() {
-      clearInterval(appState.heartbeatInterval);
-      appState.heartbeatInterval = setInterval(() => {
-        if (!appState.roomCode || !appState.room || appState.singleDeviceBotMode) return;
-        if (appState.room.players.length < 2) return;
-        if (bc) {
-          bc.postMessage({ type: 'HEARTBEAT', code: appState.roomCode, senderTab: tabSessionId });
-        }
-        if (Date.now() - appState.opponentLastSeen > 12000 && !appState.opponentDisconnected) {
-          appState.opponentDisconnected = true;
-          showToast('Rakibin bağlantısı kesilmiş görünüyor.', 'warning');
-          render();
-        }
-      }, 3000);
-    }
-
+    // =========================================================================
+    //  HELPERS
+    // =========================================================================
     function startGameTimer() {
       clearInterval(appState.timerInterval);
       appState.timerInterval = setInterval(() => {
@@ -572,312 +357,117 @@
     }
 
     function formatDuration(ms) {
-      const totalSec = Math.max(0, Math.floor(ms / 1000));
-      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
-      const s = String(totalSec % 60).padStart(2, '0');
-      return `${m}:${s}`;
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
     }
 
     function fireConfetti() {
-      if (typeof confetti === 'function') {
-        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
-      }
+      if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
     }
 
-    // =========================================================================
-    //  TOAST & MODAL HELPERS (NO alert / confirm / prompt)
-    // =========================================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const colors = {
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const map = {
         info: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
         success: 'bg-emerald-600 text-white',
         warning: 'bg-amber-500 text-slate-950',
         error: 'bg-red-600 text-white'
       };
-      const div = document.createElement('div');
-      div.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 animate-in ${colors[type] || colors.info}`;
-      div.textContent = message;
-      container.appendChild(div);
-      setTimeout(() => {
-        div.style.opacity = '0';
-        div.style.transition = 'opacity 0.2s ease';
-        setTimeout(() => div.remove(), 220);
-      }, 3200);
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-semibold animate-in ${map[type] || map.info}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.2s'; setTimeout(() => el.remove(), 220); }, 3200);
     }
 
     function openModal(html) {
-      const backdrop = document.getElementById('modal-backdrop');
-      const content = document.getElementById('modal-content');
-      content.innerHTML = html;
-      backdrop.classList.remove('hidden');
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
     }
-
-    function closeModal() {
-      document.getElementById('modal-backdrop').classList.add('hidden');
-    }
-
-    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
-      if (e.target.id === 'modal-backdrop') closeModal();
-    });
+    function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') closeModal(); });
 
     function copyText(text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast('Kopyalandı: ' + text, 'success')).catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
+      } else fallbackCopy(text);
     }
-
     function fallbackCopy(text) {
       const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Kopyalandı: ' + text, 'success');
-      } catch {
-        showToast('Oda kodu: ' + text, 'info');
-      }
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('Kopyalandı: ' + text, 'success'); } catch { showToast(text, 'info'); }
       ta.remove();
     }
 
     function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    // =========================================================================
-    //  ROOM CREATION / JOINING / GAME LOGIC
-    // =========================================================================
-    function createRoom(mode, customChars = null, withBot = false) {
-      const code = generateRoomCode();
-      const characters = mode === 'custom' && customChars ? customChars : getDefaultCharacters();
-      const hostName = (appState.playerName || 'Oyuncu 1').trim() || 'Oyuncu 1';
-      const room = {
-        code,
-        mode, // 'normal' | 'custom'
-        roundId: 1,
-        hostId: tabSessionId,
-        characters,
-        players: [
-          {
-            id: tabSessionId,
-            name: hostName,
-            ready: mode === 'normal' ? true : true,
-            customListDone: mode === 'custom' ? true : true,
-            secretChosen: false,
-            isBot: false
-          }
-        ],
-        phase: 'lobby', // lobby | select-secret | playing | gameover
-        turnIdx: 0, // 0 or 1
-        subPhase: 'ask', // 'ask' | 'answer' | 'eliminate'
-        currentQuestion: null, // { fromIdx, text, answer: null | 'EVET' | 'HAYIR', timestamp }
-        history: [], // [{ type:'qa', fromIdx, text, answer }]
-        startedAt: null,
-        finishedAt: null,
-        winnerIdx: null,
-        guessInfo: null,
-        revealedSecrets: {}
-      };
-
-      appState.singleDeviceBotMode = withBot;
-      if (withBot) {
-        room.players.push({
-          id: 'bot_opponent',
-          name: 'Bot Rakip',
-          ready: true,
-          customListDone: true,
-          secretChosen: false,
-          isBot: true
-        });
-        appState.botEliminatedIds = new Set();
-        appState.botSecretId = null;
+    function shareRoomLink(code) {
+      const url = `${location.origin}/?oda=${encodeURIComponent(code)}`;
+      if (navigator.share) {
+        navigator.share({ title: 'Online Ben Kimim?', text: `Ben Kimim? oyunuma katıl! Oda Kodu: ${code}`, url }).catch(() => copyText(url));
+      } else {
+        copyText(url);
       }
+    }
 
-      appState.roomCode = code;
-      appState.room = room;
-      appState.mySecretId = null;
-      appState.eliminatedIds = new Set();
-      appState.opponentDisconnected = false;
-      appState.lastRoundId = 1;
-      safeStorage.set(LAST_ROOM_KEY, code);
-      saveRoom(room);
-      appState.view = 'lobby';
-      startHeartbeat();
-      SFX.select();
-      render();
+    // URL'de ?oda=KOD varsa otomatik katılma ekranını doldur
+    const urlParams = new URLSearchParams(location.search);
+    const inviteCodeFromUrl = (urlParams.get('oda') || '').trim().toUpperCase();
+
+    // =========================================================================
+    //  SERVER ACTIONS
+    // =========================================================================
+    function createRoom(mode, customChars = null) {
+      if (!appState.connected) { showToast('Sunucuya bağlanılıyor, lütfen birkaç saniye bekle...', 'warning'); return; }
+      const chars = mode === 'custom' && customChars ? customChars : getDefaultCharacters();
+      socket.emit('room:create', { mode, name: appState.playerName, characters: chars }, (res) => {
+        if (!res || !res.ok) {
+          showToast(res?.error || 'Oda oluşturulamadı.', 'error');
+          return;
+        }
+        appState.roomCode = res.code;
+        appState.token = res.token;
+        appState.mySlot = res.slot;
+        appState.room = res.state;
+        appState.eliminatedIds = new Set();
+        appState.prevPhase = res.state.phase;
+        appState.prevRoundId = res.state.roundId;
+        safeStorage.set(SESSION_KEY, { code: res.code, token: res.token });
+        appState.view = 'lobby';
+        SFX.select();
+        render();
+      });
     }
 
     function joinRoom(rawCode) {
-      const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (code.length < 4) {
-        showToast('Lütfen geçerli bir oda kodu girin (ör. A7K92B).', 'error');
-        return;
-      }
-      const room = loadRoom(code);
-      if (!room) {
-        showToast('Bu oda koduna ait aktif bir oda bulunamadı.', 'error');
-        return;
-      }
-
-      // Reconnect check
-      const existingIdx = room.players.findIndex(p => p.id === tabSessionId);
-      if (existingIdx !== -1) {
-        appState.roomCode = code;
-        appState.room = room;
-        appState.singleDeviceBotMode = room.players.some(p => p.isBot);
-        appState.mySecretId = safeStorage.get(getMySecretKey(code), null);
-        loadMyElims(code);
-        appState.lastRoundId = room.roundId;
-        safeStorage.set(LAST_ROOM_KEY, code);
-        appState.view = room.phase === 'lobby' ? 'lobby' : 'game';
-        startHeartbeat();
-        showToast('Oyuna yeniden bağlandınız!', 'success');
+      const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length < 4) { showToast('Geçerli bir oda kodu gir (ör. A7K92B).', 'error'); return; }
+      if (!appState.connected) { showToast('Sunucuya bağlanılıyor, bekle...', 'warning'); return; }
+      const saved = safeStorage.get(SESSION_KEY);
+      const token = (saved && saved.code === code) ? saved.token : null;
+      socket.emit('room:join', { code, token, name: appState.playerName }, (res) => {
+        if (!res || !res.ok) {
+          showToast(res?.error || 'Odaya katılınamadı.', 'error');
+          return;
+        }
+        appState.roomCode = res.code;
+        appState.token = res.token;
+        appState.mySlot = res.slot;
+        appState.room = res.state;
+        appState.eliminatedIds = new Set(Array.isArray(res.eliminatedIds) ? res.eliminatedIds : []);
+        appState.prevPhase = res.state.phase;
+        appState.prevRoundId = res.state.roundId;
+        safeStorage.set(SESSION_KEY, { code: res.code, token: res.token });
+        appState.view = res.state.phase === 'lobby' ? 'lobby' : 'game';
+        if (res.state.phase === 'playing') startGameTimer();
+        SFX.select();
+        showToast(`${res.code} odasına bağlandın!`, 'success');
         render();
-        return;
-      }
-
-      // Strict 2-player cap!
-      if (room.players.length >= 2) {
-        showToast('Bu oda dolu! Her odada en fazla 2 oyuncu olabilir.', 'error');
-        return;
-      }
-
-      const guestName = (appState.playerName || 'Oyuncu 2').trim() || 'Oyuncu 2';
-      room.players.push({
-        id: tabSessionId,
-        name: guestName,
-        ready: false,
-        customListDone: room.mode === 'normal',
-        secretChosen: false,
-        isBot: false
       });
-
-      appState.roomCode = code;
-      appState.room = room;
-      appState.singleDeviceBotMode = false;
-      appState.mySecretId = null;
-      appState.eliminatedIds = new Set();
-      appState.opponentDisconnected = false;
-      appState.lastRoundId = room.roundId;
-      safeStorage.set(LAST_ROOM_KEY, code);
-      saveRoom(room);
-      appState.view = 'lobby';
-      startHeartbeat();
-      SFX.select();
-      showToast(`${code} odasına katıldınız!`, 'success');
-      render();
-    }
-
-    function toggleReady() {
-      const r = appState.room;
-      if (!r) return;
-      const idx = getPlayerRole(r);
-      if (idx === null) return;
-      if (r.mode === 'custom' && !r.players[idx].customListDone) {
-        showToast('Hazır olmadan önce Özel Mod karakter havuzunu onaylayın.', 'warning');
-        return;
-      }
-      r.players[idx].ready = !r.players[idx].ready;
-      saveRoom(r);
-      SFX.click();
-      render();
-    }
-
-    function confirmCustomPoolForGuest() {
-      const r = appState.room;
-      if (!r) return;
-      const idx = getPlayerRole(r);
-      if (idx === null) return;
-      r.players[idx].customListDone = true;
-      r.players[idx].ready = true;
-      saveRoom(r);
-      SFX.select();
-      showToast('40 karakterlik havuz onaylandı!', 'success');
-      render();
-    }
-
-    function startMatch() {
-      const r = appState.room;
-      if (!r) return;
-      if (r.players.length < 2) {
-        showToast('Oyunu başlatmak için 2 oyuncu gereklidir.', 'warning');
-        return;
-      }
-      if (!r.players[0].ready || !r.players[1].ready) {
-        showToast('İki oyuncu da hazır olmadan oyun başlayamaz.', 'warning');
-        return;
-      }
-      if (r.mode === 'custom' && (!r.players[0].customListDone || !r.players[1].customListDone)) {
-        showToast('İki oyuncu da 40 karakterlik listeyi onaylamalıdır.', 'warning');
-        return;
-      }
-
-      // Randomly choose who starts first
-      r.firstPlayerIdx = Math.floor(Math.random() * 2);
-      r.turnIdx = r.firstPlayerIdx;
-      r.phase = 'select-secret';
-      r.subPhase = 'ask';
-      r.currentQuestion = null;
-      r.history = [];
-      r.revealedSecrets = {};
-      r.guessInfo = null;
-      r.winnerIdx = null;
-      r.players[0].secretChosen = false;
-      r.players[1].secretChosen = false;
-      r.startedAt = null;
-      r.finishedAt = null;
-
-      saveRoom(r);
-      appState.mySecretId = null;
-      safeStorage.remove(getMySecretKey(r.code));
-      appState.eliminatedIds = new Set();
-      saveMyElims();
-      appState.view = 'game';
-      SFX.select();
-      render();
-      maybeTriggerBotTurn();
-    }
-
-    function chooseSecretCharacter(charId) {
-      const r = appState.room;
-      if (!r || r.phase !== 'select-secret') return;
-      const myIdx = getPlayerRole(r);
-      if (myIdx === null) return;
-      if (r.turnIdx !== myIdx) {
-        showToast('Önce rakibin gizli karakterini seçmesi gerekiyor.', 'warning');
-        return;
-      }
-      if (r.players[myIdx].secretChosen) return;
-
-      // Store secret ONLY locally for this player — never broadcast!
-      saveMySecret(r.code, charId);
-      r.players[myIdx].secretChosen = true;
-
-      const oppIdx = getOpponentRole(myIdx);
-      if (r.players[oppIdx].secretChosen) {
-        r.phase = 'playing';
-        r.turnIdx = r.firstPlayerIdx;
-        r.subPhase = 'ask';
-        r.startedAt = Date.now();
-        startGameTimer();
-      } else {
-        r.turnIdx = oppIdx;
-      }
-      saveRoom(r);
-      SFX.select();
-      render();
-      maybeTriggerBotTurn();
     }
 
     function toggleEliminate(charId) {
@@ -890,265 +480,29 @@
         appState.eliminatedIds.add(charId);
         SFX.eliminate();
       }
-      saveMyElims();
-      render();
-    }
-
-    function sendQuestion(text) {
-      const r = appState.room;
-      if (!r || r.phase !== 'playing') return;
-      const myIdx = getPlayerRole(r);
-      if (r.turnIdx !== myIdx || r.subPhase !== 'ask') {
-        showToast('Şu anda soru sorma sırası sizde değil.', 'warning');
-        return;
-      }
-      const q = text.trim();
-      if (!q) {
-        showToast('Lütfen bir soru yazın.', 'warning');
-        return;
-      }
-      r.currentQuestion = {
-        fromIdx: myIdx,
-        text: q,
-        answer: null,
-        timestamp: Date.now()
-      };
-      r.subPhase = 'answer';
-      saveRoom(r);
-      appState.questionInput = '';
-      SFX.message();
-      render();
-      maybeTriggerBotTurn();
-    }
-
-    function answerQuestion(answer) {
-      const r = appState.room;
-      if (!r || r.phase !== 'playing' || r.subPhase !== 'answer') return;
-      const myIdx = getPlayerRole(r);
-      const qFromIdx = r.currentQuestion ? r.currentQuestion.fromIdx : null;
-      if (qFromIdx === myIdx) return;
-
-      r.currentQuestion.answer = answer; // 'EVET' | 'HAYIR'
-      r.history.push({
-        fromIdx: qFromIdx,
-        toIdx: myIdx,
-        text: r.currentQuestion.text,
-        answer
-      });
-      r.subPhase = 'eliminate';
-      saveRoom(r);
-      SFX.message();
-      render();
-      maybeTriggerBotTurn();
-    }
-
-    function completeElimination() {
-      const r = appState.room;
-      if (!r || r.phase !== 'playing' || r.subPhase !== 'eliminate') return;
-      const myIdx = getPlayerRole(r);
-      if (r.turnIdx !== myIdx) return;
-
-      r.turnIdx = getOpponentRole(myIdx);
-      r.subPhase = 'ask';
-      r.currentQuestion = null;
-      saveRoom(r);
-      SFX.click();
-      render();
-      maybeTriggerBotTurn();
-    }
-
-    function makeFinalGuess(guessedCharId) {
-      const r = appState.room;
-      if (!r || r.phase !== 'playing') return;
-      const myIdx = getPlayerRole(r);
-      const oppIdx = getOpponentRole(myIdx);
-      const mySecret = appState.mySecretId ?? safeStorage.get(getMySecretKey(r.code));
-
-      if (appState.singleDeviceBotMode) {
-        const correct = Number(guessedCharId) === Number(appState.botSecretId);
-        r.phase = 'gameover';
-        r.finishedAt = Date.now();
-        r.winnerIdx = correct ? myIdx : oppIdx;
-        r.guessInfo = { guesserIdx: myIdx, guessedCharId, correct };
-        r.revealedSecrets = { [myIdx]: mySecret, [oppIdx]: appState.botSecretId };
-        saveRoom(r);
-        if (correct) { fireConfetti(); SFX.win(); } else { SFX.lose(); }
-        render();
-        return;
-      }
-
-      // Ask opponent tab to verify privately against its secret!
-      if (bc) {
-        bc.postMessage({
-          type: 'GUESS_REQUEST',
-          code: r.code,
-          senderTab: tabSessionId,
-          guessedId: guessedCharId,
-          guesserSecretId: mySecret
-        });
-        showToast('Tahmininiz rakip tarafından doğrulanıyor...', 'info');
-      } else {
-        showToast('Çoklu sekme kanalı bulunamadı.', 'error');
-      }
-    }
-
-    function requestRematch() {
-      const r = appState.room;
-      if (!r) return;
-      r.roundId = (r.roundId || 1) + 1;
-      r.phase = 'lobby';
-      r.players.forEach(p => {
-        p.ready = p.isBot ? true : (p.id === r.hostId);
-        p.secretChosen = false;
-      });
-      r.currentQuestion = null;
-      r.history = [];
-      r.guessInfo = null;
-      r.winnerIdx = null;
-      r.revealedSecrets = {};
-      r.startedAt = null;
-      r.finishedAt = null;
-      saveRoom(r);
-      appState.mySecretId = null;
-      safeStorage.remove(getMySecretKey(r.code));
-      appState.eliminatedIds = new Set();
-      saveMyElims();
-      appState.botEliminatedIds = new Set();
-      appState.botSecretId = null;
-      appState.view = 'lobby';
-      SFX.click();
+      socket.emit('game:syncEliminations', { eliminatedIds: Array.from(appState.eliminatedIds) });
       render();
     }
 
     function leaveToMenu() {
       clearInterval(appState.timerInterval);
-      clearInterval(appState.heartbeatInterval);
-      clearTimeout(appState.lastBotReplyTimeout);
+      safeStorage.remove(SESSION_KEY);
       appState.roomCode = null;
+      appState.token = null;
+      appState.mySlot = null;
       appState.room = null;
-      appState.mySecretId = null;
       appState.eliminatedIds = new Set();
-      appState.singleDeviceBotMode = false;
-      appState.opponentDisconnected = false;
+      appState.prevPhase = null;
+      appState.prevRoundId = null;
       appState.view = 'menu';
       render();
     }
 
-    // Smart Bot for instant 1-tab play/testing
-    const BOT_QUESTIONS = [
-      { text: 'Seçtiğin karakter erkek mi?', test: s => s.g === 'm' },
-      { text: 'Seçtiğin karakter gözlük takıyor mu?', test: s => !!s.glasses },
-      { text: 'Seçtiğin karakter şapka takıyor mu?', test: s => !!s.hat },
-      { text: 'Seçtiğin karakterin sakalı var mı?', test: s => s.beard === 'full' },
-      { text: 'Seçtiğin karakterin bıyığı var mı?', test: s => s.beard === 'mustache' },
-      { text: 'Seçtiğin karakterin küpesi var mı?', test: s => !!s.acc },
-      { text: 'Seçtiğin karakterin saçları uzun mu?', test: s => s.style === 'long' },
-      { text: 'Seçtiğin karakter kel mi?', test: s => s.style === 'bald' },
-      { text: 'Seçtiğin karakterin saçları kıvırcık mı?', test: s => s.style === 'curly' }
-    ];
-
-    function answerByBotTraits(questionText, charObj) {
-      const q = questionText.toLowerCase();
-      const s = charObj.svgSpec;
-      if (!s) return Math.random() > 0.5 ? 'EVET' : 'HAYIR';
-      if (q.includes('erkek')) return s.g === 'm' ? 'EVET' : 'HAYIR';
-      if (q.includes('kadın') || q.includes('kadin') || q.includes('kız') || q.includes('bayan')) return s.g === 'f' ? 'EVET' : 'HAYIR';
-      if (q.includes('gözlük') || q.includes('gozluk')) return s.glasses ? 'EVET' : 'HAYIR';
-      if (q.includes('şapka') || q.includes('sapka')) return s.hat ? 'EVET' : 'HAYIR';
-      if (q.includes('sakal')) return s.beard === 'full' ? 'EVET' : 'HAYIR';
-      if (q.includes('bıyık') || q.includes('biyik')) return s.beard === 'mustache' ? 'EVET' : 'HAYIR';
-      if (q.includes('küpe') || q.includes('kupe')) return s.acc ? 'EVET' : 'HAYIR';
-      if (q.includes('kel')) return s.style === 'bald' ? 'EVET' : 'HAYIR';
-      if (q.includes('kıvırcık') || q.includes('kivircik')) return s.style === 'curly' ? 'EVET' : 'HAYIR';
-      if (q.includes('uzun')) return s.style === 'long' ? 'EVET' : 'HAYIR';
-      if (q.includes('sarı') || q.includes('sari')) return s.hair === '#f59e0b' || s.hair === '#d97706' ? 'EVET' : 'HAYIR';
-      if (q.includes('kızıl') || q.includes('kizil') || q.includes('kırmızı')) return s.hair === '#b91c1c' || s.hair === '#dc2626' ? 'EVET' : 'HAYIR';
-      if (q.includes('siyah') || q.includes('koyu')) return ['#111827', '#1e1e1e', '#1f2937', '#2c1b18'].includes(s.hair) ? 'EVET' : 'HAYIR';
-      return Math.random() > 0.5 ? 'EVET' : 'HAYIR';
-    }
-
-    function maybeTriggerBotTurn() {
-      if (!appState.singleDeviceBotMode || !appState.room) return;
-      const r = appState.room;
-      const botIdx = 1;
-      clearTimeout(appState.lastBotReplyTimeout);
-
-      // Secret selection
-      if (r.phase === 'select-secret' && r.turnIdx === botIdx && !r.players[botIdx].secretChosen) {
-        appState.lastBotReplyTimeout = setTimeout(() => {
-          const picked = r.characters[Math.floor(Math.random() * r.characters.length)];
-          appState.botSecretId = picked.id;
-          r.players[botIdx].secretChosen = true;
-          if (r.players[0].secretChosen) {
-            r.phase = 'playing';
-            r.turnIdx = r.firstPlayerIdx;
-            r.subPhase = 'ask';
-            r.startedAt = Date.now();
-            startGameTimer();
-          } else {
-            r.turnIdx = 0;
-          }
-          saveRoom(r);
-          SFX.select();
-          render();
-          maybeTriggerBotTurn();
-        }, 700);
-        return;
-      }
-
-      // Bot answering human's question
-      if (r.phase === 'playing' && r.subPhase === 'answer' && r.currentQuestion && r.currentQuestion.fromIdx === 0) {
-        appState.lastBotReplyTimeout = setTimeout(() => {
-          const botChar = r.characters.find(c => c.id === appState.botSecretId);
-          const ans = answerByBotTraits(r.currentQuestion.text, botChar);
-          r.currentQuestion.answer = ans;
-          r.history.push({ fromIdx: 0, toIdx: 1, text: r.currentQuestion.text, answer: ans });
-          r.subPhase = 'eliminate';
-          saveRoom(r);
-          SFX.message();
-          render();
-        }, 850);
-        return;
-      }
-
-      // Bot asking a question
-      if (r.phase === 'playing' && r.turnIdx === botIdx && r.subPhase === 'ask') {
-        appState.lastBotReplyTimeout = setTimeout(() => {
-          const used = new Set(r.history.filter(h => h.fromIdx === 1).map(h => h.text));
-          const avail = BOT_QUESTIONS.filter(q => !used.has(q.text));
-          const pick = avail.length > 0 ? avail[Math.floor(Math.random() * avail.length)] : BOT_QUESTIONS[0];
-          r.currentQuestion = { fromIdx: 1, text: pick.text, answer: null, timestamp: Date.now() };
-          r.subPhase = 'answer';
-          saveRoom(r);
-          SFX.message();
-          render();
-        }, 900);
-        return;
-      }
-
-      // Bot eliminating & passing turn
-      if (r.phase === 'playing' && r.turnIdx === botIdx && r.subPhase === 'eliminate') {
-        appState.lastBotReplyTimeout = setTimeout(() => {
-          r.turnIdx = 0;
-          r.subPhase = 'ask';
-          r.currentQuestion = null;
-          saveRoom(r);
-          render();
-        }, 1000);
-      }
-    }
-
     // =========================================================================
-    //  CHARACTER CARD HTML
+    //  CHARACTER CARD
     // =========================================================================
     function renderCharCard(ch, opts = {}) {
-      const {
-        isSecret = false,
-        isEliminated = false,
-        clickable = true,
-        compact = false
-      } = opts;
-
+      const { isSecret = false, isEliminated = false, clickable = true, compact = false } = opts;
       const mediaHtml = ch.image
         ? `<img src="${escapeHtml(ch.image)}" alt="${escapeHtml(ch.name)}" class="w-full h-full object-cover" />`
         : (ch.svgSpec
@@ -1157,28 +511,22 @@
 
       const borderClass = isSecret
         ? 'border-violet-600 dark:border-violet-400 bg-violet-50 dark:bg-violet-950/60 secret-badge-glow'
-        : isEliminated
-          ? 'border-red-500/80 bg-red-50 dark:bg-red-950/40'
-          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-violet-400';
+        : (isEliminated ? 'border-red-500/80 bg-red-50 dark:bg-red-950/40' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-violet-400');
 
       return `
-        <button
-          type="button"
-          data-char-id="${ch.id}"
-          class="char-card group relative flex flex-col overflow-hidden rounded-xl border-2 text-left w-full ${borderClass} ${isEliminated ? 'eliminated' : ''} ${clickable ? 'cursor-pointer' : 'cursor-default opacity-90'}"
-        >
+        <button type="button" data-char-id="${ch.id}"
+          class="char-card group relative flex flex-col overflow-hidden rounded-xl border-2 text-left w-full ${borderClass} ${isEliminated ? 'eliminated' : ''} ${clickable ? 'cursor-pointer' : 'cursor-default opacity-90'}">
           <div class="relative aspect-square w-full overflow-hidden bg-slate-100 dark:bg-slate-800 avatar-wrap">
             ${mediaHtml}
             <div class="elim-overlay absolute inset-0 flex items-center justify-center">
-              <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/20 backdrop-blur-[1px] border-2 border-white/80 flex items-center justify-center text-white font-black text-base sm:text-xl">✕</span>
+              <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/20 border-2 border-white/80 flex items-center justify-center text-white font-black text-base sm:text-xl">✕</span>
             </div>
             ${isSecret ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-violet-600 text-white text-[9px] sm:text-[10px] font-extrabold tracking-wide shadow">GİZLİ</span>` : ''}
           </div>
           <div class="relative z-10 px-1 py-1 sm:py-1.5 text-center transition-colors ${isEliminated ? 'bg-red-600 text-white' : (isSecret ? 'bg-violet-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100')}">
             <div class="${compact ? 'text-[10px]' : 'text-[10px] sm:text-xs'} font-bold leading-tight truncate" title="${escapeHtml(ch.name)}">${escapeHtml(ch.name)}</div>
           </div>
-        </button>
-      `;
+        </button>`;
     }
 
     // =========================================================================
@@ -1193,6 +541,7 @@
       } else {
         roomBadge.classList.add('hidden');
       }
+      updateConnDot();
 
       switch (appState.view) {
         case 'menu': app.innerHTML = viewMenu(); break;
@@ -1205,236 +554,155 @@
         case 'settings': app.innerHTML = viewSettings(); break;
         default: app.innerHTML = viewMenu();
       }
-
-      bindViewEvents();
+      bindEvents();
       if (window.lucide) lucide.createIcons();
     }
 
     function viewMenu() {
-      const lastRoom = safeStorage.get(LAST_ROOM_KEY);
-      const canReconnect = lastRoom && loadRoom(lastRoom) && loadRoom(lastRoom).phase !== 'gameover';
       return `
         <section class="max-w-xl mx-auto py-4 sm:py-10 animate-in">
           <div class="text-center mb-8">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 text-xs font-bold mb-4">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-              İki Kişilik Çevrim İçi Tahmin Oyunu
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold mb-4">
+              <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+              Canlı Çevrim İçi – İki Kişilik
             </div>
             <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
               Ben <span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 to-indigo-600">Kimim?</span>
             </h1>
             <p class="mt-3 text-slate-600 dark:text-slate-400 text-sm sm:text-base max-w-md mx-auto">
-              Oda koduyla arkadaşına bağlan, gizli karakterini seç, sorular sorarak rakibinin karakterini ilk sen bul.
+              Oda kodu veya davet linkiyle arkadaşına bağlan, gizli karakterini seç ve sorular sorarak rakibininkini ilk sen bul.
             </p>
           </div>
 
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none p-5 sm:p-7 space-y-3">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl p-5 sm:p-7 space-y-3">
             <div class="mb-3">
-              <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Oyuncu Adın</label>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Oyuncu Adın</label>
               <input id="input-player-name" type="text" maxlength="20" value="${escapeHtml(appState.playerName)}" placeholder="Örn: Mert"
                 class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-violet-500" />
             </div>
 
-            <button id="btn-go-create" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold text-base shadow-lg shadow-violet-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
-              <i data-lucide="plus-circle" class="w-5 h-5"></i>
-              Oyun Oluştur
+            <button id="btn-go-create" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold text-base shadow-lg flex items-center justify-center gap-2 transition">
+              <i data-lucide="plus-circle" class="w-5 h-5"></i> Oyun Oluştur
             </button>
 
-            <button id="btn-go-join" class="w-full py-3.5 px-5 rounded-2xl bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 font-bold text-base flex items-center justify-center gap-2 transition active:scale-[0.98]">
-              <i data-lucide="log-in" class="w-5 h-5"></i>
-              Odaya Katıl
+            <button id="btn-go-join" class="w-full py-3.5 px-5 rounded-2xl bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 font-bold text-base flex items-center justify-center gap-2 transition">
+              <i data-lucide="log-in" class="w-5 h-5"></i> Odaya Katıl
             </button>
-
-            ${canReconnect ? `
-              <button id="btn-reconnect" data-code="${escapeHtml(lastRoom)}" class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-emerald-100 transition">
-                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                Son Odaya Geri Bağlan (${escapeHtml(lastRoom)})
-              </button>
-            ` : ''}
 
             <div class="grid grid-cols-2 gap-3 pt-2">
-              <button id="btn-go-howto" class="py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition">
-                <i data-lucide="book-open" class="w-4 h-4"></i>
-                Nasıl Oynanır?
+              <button id="btn-go-howto" class="py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition">
+                <i data-lucide="book-open" class="w-4 h-4"></i> Nasıl Oynanır?
               </button>
-              <button id="btn-go-settings" class="py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition">
-                <i data-lucide="settings" class="w-4 h-4"></i>
-                Ayarlar
+              <button id="btn-go-settings" class="py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition">
+                <i data-lucide="settings" class="w-4 h-4"></i> Ayarlar
               </button>
             </div>
           </div>
-
-          <p class="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
-            Bu önizlemede iki farklı tarayıcı sekmesinde aynı oda koduyla gerçek zamanlı oynayabilir veya tek tıkla Bot Rakip modunda deneyebilirsin.
-          </p>
-        </section>
-      `;
+        </section>`;
     }
 
     function viewModeSelect() {
       return `
         <section class="max-w-3xl mx-auto py-4 sm:py-8 animate-in">
-          <button id="btn-back-menu" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white mb-6">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            Ana Menüye Dön
+          <button id="btn-back-menu" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 mb-6">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Ana Menüye Dön
           </button>
-
           <h2 class="text-2xl sm:text-3xl font-black mb-2">Oyun Modu Seç</h2>
           <p class="text-slate-600 dark:text-slate-400 text-sm mb-6">Arkadaşınla hangi karakter havuzuyla oynamak istiyorsun?</p>
-
           <div class="grid sm:grid-cols-2 gap-4">
             <div class="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-violet-500 rounded-3xl p-6 flex flex-col justify-between transition shadow-sm">
               <div>
-                <div class="w-12 h-12 rounded-2xl bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-300 flex items-center justify-center mb-4">
-                  <i data-lucide="users" class="w-6 h-6"></i>
-                </div>
+                <div class="w-12 h-12 rounded-2xl bg-violet-100 dark:bg-violet-900/50 text-violet-600 flex items-center justify-center mb-4"><i data-lucide="users" class="w-6 h-6"></i></div>
                 <h3 class="text-xl font-extrabold mb-2">1. Normal Mod</h3>
-                <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
-                  Önceden hazırlanmış 40 karakterlik standart havuz. Gözlük, şapka, sakal, bıyık, saç rengi ve küpe gibi net özelliklerle hemen oyna.
-                </p>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Hazır 40 karakterlik standart havuz. Gözlük, şapka, sakal, bıyık, saç rengi ve küpe özellikleriyle hemen başla.</p>
               </div>
-              <div class="space-y-2">
-                <button id="btn-create-normal" class="w-full py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm transition">
-                  Oda Oluştur (2 Oyuncu)
-                </button>
-                <button id="btn-create-normal-bot" class="w-full py-2.5 rounded-xl bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 text-violet-700 dark:text-violet-300 font-semibold text-xs transition border border-violet-200 dark:border-violet-800">
-                  Hızlı Test: Bot Rakiple Oyna
-                </button>
-              </div>
+              <button id="btn-create-normal" class="w-full py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm transition">Oda Oluştur</button>
             </div>
-
             <div class="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-amber-500 rounded-3xl p-6 flex flex-col justify-between transition shadow-sm">
               <div>
-                <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 flex items-center justify-center mb-4">
-                  <i data-lucide="pencil-ruler" class="w-6 h-6"></i>
-                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 flex items-center justify-center mb-4"><i data-lucide="pencil-ruler" class="w-6 h-6"></i></div>
                 <h3 class="text-xl font-extrabold mb-2">2. Özel Mod</h3>
-                <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
-                  Tam 40 özel karakter belirle: arkadaşların, film/dizi kahramanları, ünlüler veya oyun karakterleri. İstersen fotoğraf da ekle!
-                </p>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Tam 40 özel karakter belirle (arkadaşlar, film/dizi, ünlüler, oyunlar). İstersen fotoğraf da ekle.</p>
               </div>
-              <button id="btn-go-custom" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm transition">
-                40 Karakter Belirle
-              </button>
+              <button id="btn-go-custom" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm transition">40 Karakter Belirle</button>
             </div>
           </div>
-        </section>
-      `;
+        </section>`;
     }
 
     function viewCustomSetup() {
-      const filledCount = appState.customDraft.filter(c => c.name.trim().length > 0).length;
+      const filled = appState.customDraft.filter(c => c.name.trim().length > 0).length;
       return `
         <section class="max-w-5xl mx-auto py-3 sm:py-6 animate-in">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <button id="btn-back-modes" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 mb-2">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                Mod Seçimine Dön
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Mod Seçimine Dön
               </button>
               <h2 class="text-2xl font-black">Özel Mod – 40 Karakter Belirleme</h2>
-              <p class="text-sm text-slate-600 dark:text-slate-400">Tam olarak 40 benzersiz karakter gir. Bu liste oda oluşturulduğunda rakibinle paylaşılır.</p>
+              <p class="text-sm text-slate-600 dark:text-slate-400">Tam olarak 40 benzersiz karakter gir. Oda açıldığında rakibin de aynı havuzu görür.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-3 py-1.5 rounded-full text-xs font-extrabold ${filledCount === 40 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'}">
-                Dolu: ${filledCount} / 40
-              </span>
-              <button id="btn-fill-sample" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold transition">
-                Örnek 40 Doldur
-              </button>
-              <button id="btn-clear-custom" class="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-300 hover:bg-red-100 text-xs font-bold transition">
-                Temizle
-              </button>
+              <span class="px-3 py-1.5 rounded-full text-xs font-extrabold ${filled === 40 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">Dolu: ${filled} / 40</span>
+              <button id="btn-fill-sample" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Örnek 40 Doldur</button>
+              <button id="btn-clear-custom" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">Temizle</button>
             </div>
           </div>
-
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-[60vh] overflow-y-auto custom-scroll pr-1">
               ${appState.customDraft.map((item, idx) => `
                 <div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
                   <span class="w-6 text-center text-xs font-extrabold text-slate-400 shrink-0">${idx + 1}.</span>
-                  <div class="flex-1 min-w-0">
-                    <input
-                      type="text"
-                      data-custom-idx="${idx}"
-                      value="${escapeHtml(item.name)}"
-                      placeholder="${idx + 1}. Karakter adı"
-                      maxlength="28"
-                      class="custom-name-input w-full bg-transparent text-xs sm:text-sm font-semibold focus:outline-none placeholder:text-slate-400"
-                    />
-                  </div>
-                  <label title="Fotoğraf Ekle" class="cursor-pointer shrink-0 w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center overflow-hidden hover:border-violet-500 transition">
-                    ${item.image
-                      ? `<img src="${escapeHtml(item.image)}" class="w-full h-full object-cover" />`
-                      : `<i data-lucide="image-plus" class="w-3.5 h-3.5 text-slate-500"></i>`
-                    }
+                  <input type="text" data-custom-idx="${idx}" value="${escapeHtml(item.name)}" placeholder="${idx + 1}. Karakter adı" maxlength="28"
+                    class="custom-name-input flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-semibold focus:outline-none" />
+                  <label title="Fotoğraf Ekle" class="cursor-pointer shrink-0 w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center overflow-hidden">
+                    ${item.image ? `<img src="${escapeHtml(item.image)}" class="w-full h-full object-cover" />` : `<i data-lucide="image-plus" class="w-3.5 h-3.5 text-slate-500"></i>`}
                     <input type="file" accept="image/*" data-custom-file="${idx}" class="hidden custom-file-input" />
                   </label>
                 </div>
               `).join('')}
             </div>
-
             <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <p class="text-xs text-slate-500 dark:text-slate-400">
-                Boş alan veya tekrar eden isim kabul edilmez. Fotoğraf eklenmezse kartta karakterin baş harfleri ve ismi görünür.
-              </p>
-              <div class="flex gap-2 w-full sm:w-auto">
-                <button id="btn-create-custom-bot" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-bold text-xs sm:text-sm transition">
-                  Bot ile Test Et
-                </button>
-                <button id="btn-create-custom" class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-lg shadow-violet-500/20 transition">
-                  Oda Oluştur
-                </button>
-              </div>
+              <p class="text-xs text-slate-500">Boş alan veya tekrar eden isim kabul edilmez. Fotoğraf yoksa isim ve baş harfler gösterilir.</p>
+              <button id="btn-create-custom" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-lg transition">Oda Oluştur</button>
             </div>
           </div>
-        </section>
-      `;
+        </section>`;
     }
 
     function viewJoin() {
       return `
         <section class="max-w-md mx-auto py-6 sm:py-12 animate-in">
           <button id="btn-back-menu" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 mb-6">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            Ana Menüye Dön
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Ana Menüye Dön
           </button>
-
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl shadow-slate-200/40 dark:shadow-none">
-            <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center mb-4">
-              <i data-lucide="key-round" class="w-6 h-6"></i>
-            </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 flex items-center justify-center mb-4"><i data-lucide="key-round" class="w-6 h-6"></i></div>
             <h2 class="text-2xl font-black mb-1">Odaya Katıl</h2>
             <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Arkadaşının gönderdiği 6 haneli oda kodunu gir.</p>
-
-            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Oyuncu Adın</label>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Oyuncu Adın</label>
             <input id="input-join-name" type="text" maxlength="20" value="${escapeHtml(appState.playerName)}"
               class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold mb-4 focus:outline-none focus:ring-2 focus:ring-violet-500" />
-
-            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Oda Kodu</label>
-            <input id="input-room-code" type="text" maxlength="8" placeholder="Örn: A7K92B"
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Oda Kodu</label>
+            <input id="input-room-code" type="text" maxlength="8" value="${escapeHtml(inviteCodeFromUrl)}" placeholder="Örn: A7K92B"
               class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-black text-center text-2xl tracking-[0.25em] uppercase focus:outline-none focus:border-violet-500 mb-5" />
-
-            <button id="btn-submit-join" class="w-full py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-base shadow-lg shadow-violet-500/20 transition">
-              Odaya Bağlan
-            </button>
+            <button id="btn-submit-join" class="w-full py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-base shadow-lg transition">Odaya Bağlan</button>
           </div>
-        </section>
-      `;
+        </section>`;
     }
 
     function viewLobby() {
       const r = appState.room;
       if (!r) return viewMenu();
-      const myIdx = getPlayerRole(r);
-      const isHost = r.hostId === tabSessionId;
+      const myIdx = appState.mySlot;
+      const isHost = myIdx === 0;
       const p1 = r.players[0];
       const p2 = r.players[1];
       const allReady = p1 && p2 && p1.ready && p2.ready && p1.customListDone && p2.customListDone;
 
       return `
         <section class="max-w-2xl mx-auto py-4 sm:py-8 animate-in">
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl shadow-slate-200/40 dark:shadow-none">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl">
             <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
@@ -1444,40 +712,29 @@
               </div>
               <div class="flex items-center gap-2">
                 <div class="px-4 py-2 rounded-2xl bg-violet-50 dark:bg-violet-950/60 border border-violet-200 dark:border-violet-800 text-center">
-                  <div class="text-[10px] font-bold text-violet-600 dark:text-violet-300 uppercase">Oda Kodu</div>
+                  <div class="text-[10px] font-bold text-violet-600 uppercase">Oda Kodu</div>
                   <div class="text-xl font-black tracking-[0.2em] text-violet-700 dark:text-violet-200">${escapeHtml(r.code)}</div>
                 </div>
-                <button id="btn-copy-code" class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Kodu Kopyala">
-                  <i data-lucide="copy" class="w-5 h-5"></i>
-                </button>
+                <button id="btn-copy-code" class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition" title="Kodu Kopyala"><i data-lucide="copy" class="w-5 h-5"></i></button>
+                <button id="btn-share-link" class="p-3 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200 transition" title="Davet Linkini Paylaş"><i data-lucide="share-2" class="w-5 h-5"></i></button>
               </div>
             </div>
 
-            ${appState.opponentDisconnected ? `
-              <div class="mt-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center gap-2">
-                <i data-lucide="wifi-off" class="w-4 h-4 shrink-0"></i>
-                Rakibin bağlantısı kesildi. Yeniden bağlanması bekleniyor...
-              </div>
-            ` : ''}
-
             <div class="grid sm:grid-cols-2 gap-3 my-6">
               ${[p1, p2].map((p, i) => `
-                <div class="p-4 rounded-2xl border-2 ${p ? (p.ready ? 'border-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50') : 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900'}">
+                <div class="p-4 rounded-2xl border-2 ${p ? (p.ready ? 'border-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50') : 'border-dashed border-slate-300 dark:border-slate-700'}">
                   <div class="flex items-center justify-between gap-2 mb-2">
                     <span class="text-xs font-bold text-slate-500 uppercase">Oyuncu ${i + 1} ${i === 0 ? '(Oda Sahibi)' : ''}</span>
-                    ${p ? (p.ready
-                      ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">HAZIR</span>`
-                      : `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">BEKLENİYOR</span>`
+                    ${p ? (!p.connected
+                      ? `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">KOPTU</span>`
+                      : (p.ready ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">HAZIR</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">BEKLENİYOR</span>`)
                     ) : ''}
                   </div>
                   ${p ? `
                     <div class="text-lg font-extrabold truncate">${escapeHtml(p.name)} ${i === myIdx ? '<span class="text-xs font-semibold text-violet-600">(Sen)</span>' : ''}</div>
-                    <div class="text-xs text-slate-500 mt-1">${p.customListDone ? '40 karakterlik havuz hazır' : 'Karakter havuzunu onaylamalı'}</div>
+                    <div class="text-xs text-slate-500 mt-1">${p.customListDone ? '40 karakterlik havuz hazır' : 'Havuz onayı bekleniyor'}</div>
                   ` : `
-                    <div class="text-sm font-semibold text-slate-400 py-2 flex items-center gap-2">
-                      <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
-                      2. oyuncu bekleniyor...
-                    </div>
+                    <div class="text-sm font-semibold text-slate-400 py-2 flex items-center gap-2"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> 2. oyuncu bekleniyor...</div>
                   `}
                 </div>
               `).join('')}
@@ -1486,67 +743,48 @@
             ${r.mode === 'custom' && myIdx !== null && !r.players[myIdx].customListDone ? `
               <div class="mb-5 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
                 <div class="font-bold text-sm text-amber-900 dark:text-amber-200 mb-1">Özel Mod Havuzu Paylaşıldı</div>
-                <p class="text-xs text-amber-800/80 dark:text-amber-300/90 mb-3">
-                  Oda sahibinin hazırladığı 40 karakterlik liste bu odaya aktarıldı. Oyuna başlamadan önce listeyi onaylayın.
-                </p>
+                <p class="text-xs text-amber-800/80 dark:text-amber-300/90 mb-3">Oda sahibinin hazırladığı 40 karakterlik liste bu odaya aktarıldı.</p>
                 <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto custom-scroll mb-3">
-                  ${r.characters.map(c => `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 text-[11px] font-semibold">${escapeHtml(c.name)}</span>`).join('')}
+                  ${r.characters.map(c => `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-amber-200 text-[11px] font-semibold">${escapeHtml(c.name)}</span>`).join('')}
                 </div>
-                <button id="btn-confirm-custom-guest" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition">
-                  40 Karakterlik Havuzu Onayla
-                </button>
+                <button id="btn-confirm-custom-guest" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs">40 Karakterlik Havuzu Onayla</button>
               </div>
             ` : ''}
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <button id="btn-leave-lobby" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold transition">
-                Odadan Çık
-              </button>
-
+              <button id="btn-leave-lobby" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Odadan Çık</button>
               <div class="flex items-center gap-2">
-                ${myIdx !== null ? `
-                  <button id="btn-toggle-ready" class="px-5 py-2.5 rounded-xl font-bold text-sm transition ${r.players[myIdx].ready ? 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
-                    ${r.players[myIdx].ready ? 'Hazır İptal' : 'Hazırım!'}
-                  </button>
-                ` : ''}
+                <button id="btn-toggle-ready" class="px-5 py-2.5 rounded-xl font-bold text-sm ${r.players[myIdx]?.ready ? 'bg-slate-200 dark:bg-slate-700' : 'bg-emerald-600 text-white'}">
+                  ${r.players[myIdx]?.ready ? 'Hazır İptal' : 'Hazırım!'}
+                </button>
                 ${isHost ? `
-                  <button id="btn-start-match" ${allReady ? '' : 'disabled'} class="px-6 py-2.5 rounded-xl font-bold text-sm transition ${allReady ? 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-500/25' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'}">
+                  <button id="btn-start-match" ${allReady ? '' : 'disabled'} class="px-6 py-2.5 rounded-xl font-bold text-sm ${allReady ? 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'}">
                     Oyunu Başlat
                   </button>
-                ` : `<span class="text-xs font-semibold text-slate-500">Oda sahibinin başlatması bekleniyor...</span>`}
+                ` : `<span class="text-xs font-semibold text-slate-500">Oda sahibi bekleniyor...</span>`}
               </div>
             </div>
-
-            ${!p2 ? `
-              <p class="mt-4 text-xs text-center text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2.5">
-                İpucu: <b>${escapeHtml(r.code)}</b> kodunu arkadaşına gönder veya bu uygulamayı ikinci bir sekmede açıp <b>Odaya Katıl</b> seçeneğinden girerek canlı test et.
-              </p>
-            ` : ''}
           </div>
-        </section>
-      `;
+        </section>`;
     }
 
     function viewGame() {
       const r = appState.room;
       if (!r) return viewMenu();
-      const myIdx = getPlayerRole(r);
-      const oppIdx = getOpponentRole(myIdx);
+      const myIdx = appState.mySlot;
+      const oppIdx = myIdx === 0 ? 1 : 0;
       const me = r.players[myIdx] || { name: 'Ben' };
-      const opp = r.players[oppIdx] || { name: 'Rakip' };
+      const opp = r.players[oppIdx] || { name: 'Rakip', connected: true };
       const isMyTurn = r.turnIdx === myIdx;
-      const mySecretObj = r.characters.find(c => c.id === appState.mySecretId);
+      const mySecretObj = r.characters.find(c => c.id === r.mySecretId);
       const remainingCount = r.characters.length - appState.eliminatedIds.size;
       const onlyOneLeft = r.phase === 'playing' && remainingCount === 1;
       const lastRemainingChar = onlyOneLeft ? r.characters.find(c => !appState.eliminatedIds.has(c.id)) : null;
 
-      // Game Over View
       if (r.phase === 'gameover') {
         const iWon = r.winnerIdx === myIdx;
-        const myRevealId = r.revealedSecrets?.[myIdx] ?? appState.mySecretId;
-        const oppRevealId = r.revealedSecrets?.[oppIdx];
-        const myReveal = r.characters.find(c => c.id === myRevealId);
-        const oppReveal = r.characters.find(c => c.id === oppRevealId);
+        const myReveal = r.characters.find(c => c.id === r.revealedSecrets?.[myIdx]);
+        const oppReveal = r.characters.find(c => c.id === r.revealedSecrets?.[oppIdx]);
         const guessedChar = r.guessInfo ? r.characters.find(c => c.id === r.guessInfo.guessedCharId) : null;
         const duration = r.startedAt && r.finishedAt ? formatDuration(r.finishedAt - r.startedAt) : '00:00';
         const isGuesser = r.guessInfo && r.guessInfo.guesserIdx === myIdx;
@@ -1554,66 +792,46 @@
         return `
           <section class="max-w-3xl mx-auto py-4 sm:py-8 animate-in">
             <div class="bg-white dark:bg-slate-900 border-2 ${iWon ? 'border-emerald-400' : 'border-red-400'} rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
-              <div class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center mb-4 ${iWon ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-red-100 text-red-600 dark:bg-red-900/50 dark:text-red-300'}">
+              <div class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center mb-4 ${iWon ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}">
                 <i data-lucide="${iWon ? 'trophy' : 'x-circle'}" class="w-9 h-9"></i>
               </div>
-              <h2 class="text-2xl sm:text-3xl font-black mb-1 ${iWon ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">
+              <h2 class="text-2xl sm:text-3xl font-black mb-1 ${iWon ? 'text-emerald-600' : 'text-red-600'}">
                 ${isGuesser ? (iWon ? 'TEBRİKLER! KAZANDIN!' : 'YANLIŞ TAHMİN! KAYBETTİN!') : (iWon ? 'TEBRİKLER! KAZANDIN!' : 'RAKİP KAZANDI!')}
               </h2>
               <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
                 ${guessedChar ? `${escapeHtml(r.players[r.guessInfo.guesserIdx]?.name || 'Oyuncu')}, <b>${escapeHtml(guessedChar.name)}</b> tahmininde bulundu (${r.guessInfo.correct ? 'Doğru' : 'Yanlış'}).` : ''}
               </p>
-
               <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-6">
                 <div class="p-3 rounded-2xl bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800">
-                  <div class="text-[11px] font-bold text-violet-600 dark:text-violet-300 mb-2">Senin Gizli Karakterin</div>
+                  <div class="text-[11px] font-bold text-violet-600 mb-2">Senin Gizli Karakterin</div>
                   <div class="w-24 mx-auto">${myReveal ? renderCharCard(myReveal, { isSecret: true, clickable: false, compact: true }) : ''}</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-                  <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300 mb-2">Rakibin Gizli Karakteri</div>
+                  <div class="text-[11px] font-bold text-amber-700 mb-2">Rakibin Gizli Karakteri</div>
                   <div class="w-24 mx-auto">${oppReveal ? renderCharCard(oppReveal, { clickable: false, compact: true }) : ''}</div>
                 </div>
               </div>
-
               <div class="grid grid-cols-3 gap-2 max-w-md mx-auto mb-6 text-xs">
-                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
-                  <div class="text-slate-500">Kazanan</div>
-                  <div class="font-extrabold truncate">${escapeHtml(r.players[r.winnerIdx]?.name || '-')}</div>
-                </div>
-                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
-                  <div class="text-slate-500">Toplam Soru</div>
-                  <div class="font-extrabold">${r.history.length}</div>
-                </div>
-                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
-                  <div class="text-slate-500">Süre</div>
-                  <div class="font-extrabold">${duration}</div>
-                </div>
+                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"><div class="text-slate-500">Kazanan</div><div class="font-extrabold truncate">${escapeHtml(r.players[r.winnerIdx]?.name || '-')}</div></div>
+                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"><div class="text-slate-500">Soru</div><div class="font-extrabold">${r.history.length}</div></div>
+                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"><div class="text-slate-500">Süre</div><div class="font-extrabold">${duration}</div></div>
               </div>
-
               <div class="flex flex-wrap justify-center gap-3">
-                <button id="btn-rematch" class="px-6 py-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-lg shadow-violet-500/25 transition">
-                  Tekrar Oyna
-                </button>
-                <button id="btn-leave-game" class="px-6 py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 font-bold text-sm transition">
-                  Ana Menüye Dön
-                </button>
+                <button id="btn-rematch" class="px-6 py-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-lg">Tekrar Oyna</button>
+                <button id="btn-leave-game" class="px-6 py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 font-bold text-sm">Ana Menüye Dön</button>
               </div>
             </div>
-          </section>
-        `;
+          </section>`;
       }
 
-      // Active Secret Selection or Playing View
       return `
         <div class="space-y-3 sm:space-y-4 animate-in">
-          ${appState.opponentDisconnected ? `
-            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs font-bold flex items-center gap-2">
-              <i data-lucide="wifi-off" class="w-4 h-4 shrink-0"></i>
-              Rakip bağlantısını kaybetti! Geri bağlanması bekleniyor...
+          ${!opp.connected ? `
+            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 text-amber-800 dark:text-amber-200 text-xs font-bold flex items-center gap-2">
+              <i data-lucide="wifi-off" class="w-4 h-4 shrink-0"></i> Rakibin bağlantısı kesildi! Yeniden bağlanması bekleniyor...
             </div>
           ` : ''}
 
-          <!-- Top Status Strip -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -1630,8 +848,7 @@
                 <div class="text-xs sm:text-sm font-extrabold truncate">
                   ${r.phase === 'select-secret'
                     ? (isMyTurn ? 'Gizli Karakterini Seç' : `${escapeHtml(opp.name)} seçiyor...`)
-                    : (r.subPhase === 'answer' && !isMyTurn ? 'Soruyu Cevapla!' : (isMyTurn ? (r.subPhase === 'eliminate' ? 'Eleme Yap & Devret' : 'Sıra Sende (Soru Sor)') : `${escapeHtml(opp.name)} hamle yapıyor`))
-                  }
+                    : (r.subPhase === 'answer' && !isMyTurn ? 'Soruyu Cevapla!' : (isMyTurn ? (r.subPhase === 'eliminate' ? 'Eleme Yap & Devret' : 'Sıra Sende (Soru Sor)') : `${escapeHtml(opp.name)} hamle yapıyor`))}
                 </div>
               </div>
             </div>
@@ -1639,19 +856,16 @@
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
               <div>
                 <div class="text-[10px] font-bold uppercase text-slate-400">Kalan Karakter</div>
-                <div class="text-base sm:text-lg font-black text-slate-900 dark:text-white">${remainingCount} / ${r.characters.length}</div>
+                <div class="text-base sm:text-lg font-black">${remainingCount} / ${r.characters.length}</div>
               </div>
-              <div class="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 flex items-center justify-center font-extrabold text-xs">
-                -${appState.eliminatedIds.size}
-              </div>
+              <div class="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 flex items-center justify-center font-extrabold text-xs">-${appState.eliminatedIds.size}</div>
             </div>
 
             <div class="bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 rounded-2xl p-2.5 flex items-center gap-2.5">
               <div class="w-10 h-10 rounded-xl overflow-hidden border border-violet-400 shrink-0 bg-white dark:bg-slate-800 flex items-center justify-center">
                 ${mySecretObj
                   ? (mySecretObj.image ? `<img src="${escapeHtml(mySecretObj.image)}" class="w-full h-full object-cover" />` : (mySecretObj.svgSpec ? buildAvatarSvg(mySecretObj.svgSpec) : `<span class="text-xs font-black text-violet-600">${escapeHtml(mySecretObj.name.slice(0,2))}</span>`))
-                  : `<i data-lucide="eye-off" class="w-4 h-4 text-violet-400"></i>`
-                }
+                  : `<i data-lucide="eye-off" class="w-4 h-4 text-violet-400"></i>`}
               </div>
               <div class="min-w-0">
                 <div class="text-[10px] font-bold uppercase text-violet-600 dark:text-violet-300">Gizli Karakterin</div>
@@ -1663,214 +877,138 @@
           ${onlyOneLeft && lastRemainingChar ? `
             <div class="pulse-guess bg-amber-50 dark:bg-amber-950/50 border-2 border-amber-400 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
-                <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
-                  <i data-lucide="sparkles" class="w-5 h-5"></i>
-                </span>
+                <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0"><i data-lucide="sparkles" class="w-5 h-5"></i></span>
                 <div>
                   <div class="font-black text-sm sm:text-base text-amber-900 dark:text-amber-200">SON TAHMİNİNİ YAP!</div>
-                  <div class="text-xs text-amber-800 dark:text-amber-300">Tahtanda tek karakter kaldı: <b>${escapeHtml(lastRemainingChar.name)}</b>. Yanlış tahmin oyunu kaybettirir.</div>
+                  <div class="text-xs text-amber-800 dark:text-amber-300">Tek karakter kaldı: <b>${escapeHtml(lastRemainingChar.name)}</b>. Yanlış tahmin oyunu kaybettirir.</div>
                 </div>
               </div>
-              <button id="btn-guess-last" data-guess-id="${lastRemainingChar.id}" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm shadow transition">
-                Tahmin Et: ${escapeHtml(lastRemainingChar.name)}
-              </button>
+              <button id="btn-guess-last" data-guess-id="${lastRemainingChar.id}" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm shadow">Tahmin Et: ${escapeHtml(lastRemainingChar.name)}</button>
             </div>
           ` : ''}
 
-          <!-- Secret Selection Banner -->
           ${r.phase === 'select-secret' ? `
-            <div class="bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-2xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="text-xs font-bold uppercase tracking-wider text-violet-200">Başlangıç Sırası (Rastgele): ${escapeHtml(r.players[r.firstPlayerIdx]?.name)}</div>
-                <div class="text-base sm:text-lg font-black">
-                  ${isMyTurn ? 'Aşağıdaki 40 karakter arasından kendi gizli karakterini seç!' : `${escapeHtml(opp.name)} gizli karakterini seçiyor...`}
-                </div>
-                <div class="text-xs text-violet-100 mt-0.5">Seçtiğin karakter yalnızca senin ekranında mor renkle vurgulanır.</div>
-              </div>
+            <div class="bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-2xl p-4 shadow-lg">
+              <div class="text-xs font-bold uppercase tracking-wider text-violet-200">İlk Başlayan (Rastgele): ${escapeHtml(r.players[r.firstPlayerIdx]?.name)}</div>
+              <div class="text-base sm:text-lg font-black">${isMyTurn ? '40 karakter arasından kendi gizli karakterini seç!' : `${escapeHtml(opp.name)} gizli karakterini seçiyor...`}</div>
+              <div class="text-xs text-violet-100 mt-0.5">Seçimin sunucuda gizli tutulur; rakibin kesinlikle göremez.</div>
             </div>
           ` : ''}
 
-          <!-- Main Game Layout: Board + Side Controls -->
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-            <!-- 8x5 Character Board -->
             <div class="xl:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 sm:p-4 shadow-sm">
               <div class="flex items-center justify-between gap-2 mb-2.5 px-1">
-                <div class="text-xs font-bold text-slate-500 dark:text-slate-400">
-                  Karakter Tablosu (40)
-                  <span class="hidden sm:inline font-normal ml-2">• Dokun: Kırmızı Eleme / Geri Al</span>
-                </div>
+                <div class="text-xs font-bold text-slate-500">Karakter Tablosu (40) <span class="hidden sm:inline font-normal ml-2">• Dokun: Kırmızı Eleme / Geri Al</span></div>
                 ${r.phase === 'playing' ? `
-                  <button id="btn-open-guess-modal" class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center gap-1.5 transition">
-                    <i data-lucide="target" class="w-3.5 h-3.5"></i>
-                    Tahmin Et
-                  </button>
-                ` : ''}
+                  <button id="btn-open-guess-modal" class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center gap-1.5">
+                    <i data-lucide="target" class="w-3.5 h-3.5"></i> Tahmin Et
+                  </button>` : ''}
               </div>
               <div class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 gap-1.5 sm:gap-2">
                 ${r.characters.map(ch => renderCharCard(ch, {
-                  isSecret: ch.id === appState.mySecretId,
+                  isSecret: ch.id === r.mySecretId,
                   isEliminated: appState.eliminatedIds.has(ch.id),
                   clickable: r.phase === 'playing' || (r.phase === 'select-secret' && isMyTurn)
                 })).join('')}
               </div>
             </div>
 
-            <!-- Action & History Panel -->
             <aside class="xl:col-span-4 space-y-3">
               ${r.phase === 'playing' ? `
-                <!-- Turn Action Box -->
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
                   ${r.currentQuestion && r.currentQuestion.answer ? `
                     <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                       <div class="text-[10px] font-bold uppercase text-slate-400 mb-0.5">Son Gelen Cevap</div>
                       <div class="text-xs text-slate-600 dark:text-slate-300 mb-1">"${escapeHtml(r.currentQuestion.text)}"</div>
-                      <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-black ${r.currentQuestion.answer === 'EVET' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}">
-                        ${escapeHtml(r.currentQuestion.answer)}
-                      </span>
-                    </div>
-                  ` : ''}
+                      <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-black ${r.currentQuestion.answer === 'EVET' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}">${escapeHtml(r.currentQuestion.answer)}</span>
+                    </div>` : ''}
 
                   ${r.subPhase === 'ask' && isMyTurn ? `
-                    <div>
-                      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Rakibine Sorunu Yaz</label>
-                      <form id="form-ask-question" class="space-y-2">
-                        <input id="input-question" type="text" maxlength="160" value="${escapeHtml(appState.questionInput)}" placeholder="Örn: Seçtiğin karakter gözlük takıyor mu?"
-                          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
-                        <button type="submit" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
-                          <i data-lucide="send" class="w-4 h-4"></i>
-                          Soruyu Gönder
-                        </button>
-                      </form>
-                    </div>
-                  ` : ''}
+                    <form id="form-ask-question" class="space-y-2">
+                      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">Rakibine Sorunu Yaz</label>
+                      <input id="input-question" type="text" maxlength="160" value="${escapeHtml(appState.questionInput)}" placeholder="Örn: Seçtiğin karakter gözlük takıyor mu?"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                      <button type="submit" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm flex items-center justify-center gap-2"><i data-lucide="send" class="w-4 h-4"></i> Soruyu Gönder</button>
+                    </form>` : ''}
 
                   ${r.subPhase === 'answer' && !isMyTurn && r.currentQuestion ? `
                     <div class="p-3 rounded-xl bg-violet-50 dark:bg-violet-950/50 border-2 border-violet-300 dark:border-violet-700">
-                      <div class="text-[10px] font-bold uppercase text-violet-600 dark:text-violet-300 mb-1">${escapeHtml(opp.name)} sordu:</div>
+                      <div class="text-[10px] font-bold uppercase text-violet-600 mb-1">${escapeHtml(opp.name)} sordu:</div>
                       <div class="text-sm font-extrabold mb-3">"${escapeHtml(r.currentQuestion.text)}"</div>
                       <div class="grid grid-cols-2 gap-2">
-                        <button id="btn-answer-yes" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm transition">EVET</button>
-                        <button id="btn-answer-no" class="py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-sm transition">HAYIR</button>
+                        <button id="btn-answer-yes" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm">EVET</button>
+                        <button id="btn-answer-no" class="py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-sm">HAYIR</button>
                       </div>
-                      <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
-                        Kendi gizli karakterine (${mySecretObj ? escapeHtml(mySecretObj.name) : '-'}) göre doğru cevap ver.
-                      </div>
-                    </div>
-                  ` : ''}
+                      <div class="text-[11px] text-slate-500 mt-2">Gizli karakterine (${mySecretObj ? escapeHtml(mySecretObj.name) : '-'}) göre doğru cevap ver.</div>
+                    </div>` : ''}
 
                   ${r.subPhase === 'eliminate' && isMyTurn ? `
                     <div class="space-y-2.5">
-                      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Cevaba göre uymayan karakterlere dokunarak onları kırmızıya boya. İşin bitince sırayı devret.
-                      </p>
-                      <button id="btn-complete-elim" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wide shadow-md transition">
-                        ELEMEYİ TAMAMLA – SIRAYI DEVRET
-                      </button>
-                    </div>
-                  ` : ''}
+                      <p class="text-xs text-slate-600 dark:text-slate-300">Cevaba göre uymayan karakterlere dokunup kırmızıya boya. İşin bitince sırayı devret.</p>
+                      <button id="btn-complete-elim" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wide shadow-md">ELEMEYİ TAMAMLA – SIRAYI DEVRET</button>
+                    </div>` : ''}
 
                   ${((r.subPhase === 'ask' && !isMyTurn) || (r.subPhase === 'answer' && isMyTurn) || (r.subPhase === 'eliminate' && !isMyTurn)) ? `
-                    <div class="py-4 text-center text-sm text-slate-500 dark:text-slate-400 flex flex-col items-center gap-2">
+                    <div class="py-4 text-center text-sm text-slate-500 flex flex-col items-center gap-2">
                       <i data-lucide="hourglass" class="w-5 h-5 text-violet-500 animate-pulse"></i>
-                      <span class="font-semibold">
-                        ${r.subPhase === 'ask' ? `${escapeHtml(opp.name)} soru yazıyor...` : (r.subPhase === 'answer' ? `${escapeHtml(opp.name)} soruyu cevaplıyor...` : `${escapeHtml(opp.name)} karakter eliyor...`)}
-                      </span>
-                    </div>
-                  ` : ''}
-                </div>
-              ` : ''}
+                      <span class="font-semibold">${r.subPhase === 'ask' ? `${escapeHtml(opp.name)} soru yazıyor...` : (r.subPhase === 'answer' ? `${escapeHtml(opp.name)} soruyu cevaplıyor...` : `${escapeHtml(opp.name)} karakter eliyor...`)}</span>
+                    </div>` : ''}
+                </div>` : ''}
 
-              <!-- Q&A History -->
               <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <div class="flex items-center justify-between mb-2.5">
                   <h3 class="text-xs font-black uppercase tracking-wider text-slate-500">Soru – Cevap Geçmişi</h3>
                   <span class="text-[11px] font-bold text-slate-400">${r.history.length} soru</span>
                 </div>
                 <div class="space-y-2 max-h-64 overflow-y-auto custom-scroll pr-1">
-                  ${r.history.length === 0
-                    ? `<div class="text-xs text-slate-400 py-6 text-center">Henüz soru sorulmadı.</div>`
-                    : r.history.slice().reverse().map(item => `
-                      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700 text-xs">
-                        <div class="font-bold text-slate-700 dark:text-slate-200">${escapeHtml(r.players[item.fromIdx]?.name || 'Oyuncu')}:</div>
-                        <div class="text-slate-600 dark:text-slate-300 my-0.5">${escapeHtml(item.text)}</div>
-                        <div class="font-black ${item.answer === 'EVET' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">
-                          ${escapeHtml(r.players[item.toIdx]?.name || 'Rakip')}: ${escapeHtml(item.answer)}
-                        </div>
-                      </div>
-                    `).join('')
-                  }
+                  ${r.history.length === 0 ? `<div class="text-xs text-slate-400 py-6 text-center">Henüz soru sorulmadı.</div>` : r.history.slice().reverse().map(item => `
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700 text-xs">
+                      <div class="font-bold text-slate-700 dark:text-slate-200">${escapeHtml(r.players[item.fromIdx]?.name || 'Oyuncu')}:</div>
+                      <div class="text-slate-600 dark:text-slate-300 my-0.5">${escapeHtml(item.text)}</div>
+                      <div class="font-black ${item.answer === 'EVET' ? 'text-emerald-600' : 'text-red-600'}">${escapeHtml(r.players[item.toIdx]?.name || 'Rakip')}: ${escapeHtml(item.answer)}</div>
+                    </div>`).join('')}
                 </div>
               </div>
             </aside>
           </div>
-        </div>
-      `;
+        </div>`;
     }
 
     function viewHowTo() {
       return `
         <section class="max-w-2xl mx-auto py-4 sm:py-8 animate-in">
-          <button id="btn-back-menu" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 mb-6">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            Ana Menüye Dön
-          </button>
+          <button id="btn-back-menu" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 mb-6"><i data-lucide="arrow-left" class="w-4 h-4"></i> Ana Menüye Dön</button>
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4">
             <h2 class="text-2xl font-black">Nasıl Oynanır?</h2>
             <ol class="space-y-3 text-sm text-slate-700 dark:text-slate-300 list-decimal list-inside leading-relaxed">
-              <li><b>Oda Oluştur veya Katıl:</b> Normal Mod (hazır 40 karakter) veya Özel Mod (kendi 40 karakterin) seçip benzersiz oda kodunu paylaş.</li>
-              <li><b>Gizli Karakter Seçimi:</b> İlk başlayacak oyuncu rastgele belirlenir. İki oyuncu da 40 karakter arasından yalnızca kendi görebileceği gizli karakterini seçer (mor çerçeve).</li>
-              <li><b>Soru – Cevap:</b> Sırası gelen oyuncu Evet/Hayır şeklinde cevaplanabilecek bir soru yazar. Rakip kendi gizli karakterine göre doğru cevap verir.</li>
-              <li><b>Manuel Eleme:</b> Cevaba göre uymayan karakterlere dokunup kırmızıya boyarsın. İsimler görünmeye devam eder ve yanlışlıkla elediğini geri alabilirsin. Bitince <b>ELEMEYİ TAMAMLA – SIRAYI DEVRET</b> butonuna bas.</li>
-              <li><b>Tahmin Et ve Kazan:</b> 1 karakter kaldığında <b>"SON TAHMİNİNİ YAP!"</b> uyarısı çıkar. İstersen daha önce de tahmin edebilirsin ancak yanlış tahmin oyunu kaybettirir.</li>
+              <li><b>Oda Oluştur veya Katıl:</b> Normal Mod veya Özel Mod seçip oda kodunu ya da davet linkini arkadaşına gönder.</li>
+              <li><b>Gizli Karakter Seçimi:</b> İlk oyuncu rastgele belirlenir. İki oyuncu da yalnızca kendi ekranında mor renkle görünen gizli karakterini seçer.</li>
+              <li><b>Soru – Cevap:</b> Sırası gelen oyuncu yazılı soru sorar; rakip <b>EVET</b> veya <b>HAYIR</b> diye cevaplar.</li>
+              <li><b>Manuel Eleme:</b> Uymayan karakterlere dokunup kırmızıya boya (isimler görünür kalır, geri alınabilir). Bitince <b>ELEMEYİ TAMAMLA – SIRAYI DEVRET</b> butonuna bas.</li>
+              <li><b>Tahmin Et:</b> 1 karakter kaldığında <b>"SON TAHMİNİNİ YAP!"</b> çıkar. Yanlış tahmin oyunu kaybettirir.</li>
             </ol>
           </div>
-        </section>
-      `;
+        </section>`;
     }
 
     function viewSettings() {
       return `
         <section class="max-w-lg mx-auto py-4 sm:py-8 animate-in">
-          <button id="btn-back-menu" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 mb-6">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            Ana Menüye Dön
-          </button>
+          <button id="btn-back-menu" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 mb-6"><i data-lucide="arrow-left" class="w-4 h-4"></i> Ana Menüye Dön</button>
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-5">
             <h2 class="text-2xl font-black">Ayarlar</h2>
             <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Varsayılan Oyuncu Adı</label>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Oyuncu Adı</label>
               <input id="settings-player-name" type="text" maxlength="20" value="${escapeHtml(appState.playerName)}"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold" />
             </div>
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="font-bold text-sm">Koyu Tema</div>
-                <div class="text-xs text-slate-500">Göz yormayan karanlık arayüz</div>
-              </div>
-              <button id="settings-toggle-theme" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-xs">
-                ${appState.theme === 'dark' ? 'Açık Mod' : 'Koyu Mod'}
-              </button>
-            </div>
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="font-bold text-sm">Ses Efektleri</div>
-                <div class="text-xs text-slate-500">Tıklama, eleme ve kazanma sesleri</div>
-              </div>
-              <button id="settings-toggle-mute" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-xs">
-                ${SFX.muted ? 'Kapalı' : 'Açık'}
-              </button>
-            </div>
-            <button id="settings-save" class="w-full py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm">
-              Kaydet
-            </button>
+            <div class="flex items-center justify-between"><span class="font-bold text-sm">Koyu Tema</span><button id="settings-toggle-theme" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-xs">${appState.theme === 'dark' ? 'Açık Mod' : 'Koyu Mod'}</button></div>
+            <div class="flex items-center justify-between"><span class="font-bold text-sm">Ses Efektleri</span><button id="settings-toggle-mute" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-xs">${SFX.muted ? 'Kapalı' : 'Açık'}</button></div>
+            <button id="settings-save" class="w-full py-3 rounded-xl bg-violet-600 text-white font-bold text-sm">Kaydet</button>
           </div>
-        </section>
-      `;
+        </section>`;
     }
 
-    // =========================================================================
-    //  EVENT BINDING
-    // =========================================================================
     function openGuessModal() {
       const r = appState.room;
       if (!r) return;
@@ -1878,29 +1016,23 @@
       const list = alive.length > 0 ? alive : r.characters;
       openModal(`
         <div class="flex items-start justify-between gap-2 mb-3">
-          <div>
-            <h3 class="text-lg font-black">Tahmin Yap</h3>
-            <p class="text-xs text-red-600 dark:text-red-400 font-semibold">Dikkat: Yanlış tahmin oyunu hemen kaybetmene neden olur!</p>
-          </div>
+          <div><h3 class="text-lg font-black">Tahmin Yap</h3><p class="text-xs text-red-600 font-semibold">Dikkat: Yanlış tahmin oyunu kaybettirir!</p></div>
           <button id="modal-close-btn" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-80 overflow-y-auto custom-scroll pr-1">
           ${list.map(ch => `
-            <button type="button" data-modal-guess-id="${ch.id}" class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-center transition">
+            <button type="button" data-modal-guess-id="${ch.id}" class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-amber-500 text-center">
               <div class="aspect-square rounded-lg overflow-hidden mb-1 bg-slate-100 dark:bg-slate-800">
                 ${ch.image ? `<img src="${escapeHtml(ch.image)}" class="w-full h-full object-cover" />` : (ch.svgSpec ? buildAvatarSvg(ch.svgSpec) : `<div class="w-full h-full flex items-center justify-center font-black">${escapeHtml(ch.name.slice(0,2))}</div>`)}
               </div>
               <div class="text-[11px] font-bold truncate">${escapeHtml(ch.name)}</div>
-            </button>
-          `).join('')}
-        </div>
-      `);
+            </button>`).join('')}
+        </div>`);
       document.getElementById('modal-close-btn')?.addEventListener('click', closeModal);
       document.querySelectorAll('[data-modal-guess-id]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const gid = Number(btn.dataset.modalGuessId);
           closeModal();
-          makeFinalGuess(gid);
+          socket.emit('game:guess', { charId: Number(btn.dataset.modalGuessId) });
         });
       });
     }
@@ -1909,229 +1041,112 @@
       const seen = new Set();
       for (let i = 0; i < 40; i++) {
         const name = (appState.customDraft[i].name || '').trim();
-        if (!name) {
-          showToast(`${i + 1}. karakter alanı boş bırakılamaz.`, 'error');
-          return null;
-        }
-        const key = name.toLocaleLowerCase('tr-TR');
-        if (seen.has(key)) {
-          showToast(`"${name}" karakteri birden fazla kez girilmiş!`, 'error');
-          return null;
-        }
-        seen.add(key);
+        if (!name) { showToast(`${i + 1}. karakter alanı boş olamaz.`, 'error'); return null; }
+        const k = name.toLocaleLowerCase('tr-TR');
+        if (seen.has(k)) { showToast(`"${name}" karakteri birden fazla kez girilmiş!`, 'error'); return null; }
+        seen.add(k);
       }
-      return appState.customDraft.map((c, i) => ({
-        id: i + 1,
-        name: c.name.trim(),
-        image: c.image || '',
-        svgSpec: null
-      }));
+      return appState.customDraft.map((c, i) => ({ id: i + 1, name: c.name.trim(), image: c.image || '' }));
     }
 
-    function bindViewEvents() {
-      // Global nav buttons inside views
+    function bindEvents() {
       document.getElementById('btn-back-menu')?.addEventListener('click', () => { SFX.click(); appState.view = 'menu'; render(); });
       document.getElementById('btn-back-modes')?.addEventListener('click', () => { SFX.click(); appState.view = 'mode-select'; render(); });
-
-      // Menu
-      const nameInput = document.getElementById('input-player-name');
-      nameInput?.addEventListener('input', (e) => {
-        appState.playerName = e.target.value;
-        safeStorage.set(PLAYER_NAME_KEY, appState.playerName);
-      });
+      document.getElementById('input-player-name')?.addEventListener('input', (e) => { appState.playerName = e.target.value; safeStorage.set(PLAYER_NAME_KEY, appState.playerName); });
       document.getElementById('btn-go-create')?.addEventListener('click', () => { SFX.click(); appState.view = 'mode-select'; render(); });
       document.getElementById('btn-go-join')?.addEventListener('click', () => { SFX.click(); appState.view = 'join'; render(); });
       document.getElementById('btn-go-howto')?.addEventListener('click', () => { SFX.click(); appState.view = 'howto'; render(); });
       document.getElementById('btn-go-settings')?.addEventListener('click', () => { SFX.click(); appState.view = 'settings'; render(); });
-      document.getElementById('btn-reconnect')?.addEventListener('click', (e) => joinRoom(e.currentTarget.dataset.code));
 
-      // Mode select
-      document.getElementById('btn-create-normal')?.addEventListener('click', () => createRoom('normal', null, false));
-      document.getElementById('btn-create-normal-bot')?.addEventListener('click', () => createRoom('normal', null, true));
+      document.getElementById('btn-create-normal')?.addEventListener('click', () => createRoom('normal'));
       document.getElementById('btn-go-custom')?.addEventListener('click', () => { SFX.click(); appState.view = 'custom-setup'; render(); });
 
-      // Custom setup
-      document.querySelectorAll('.custom-name-input').forEach(inp => {
-        inp.addEventListener('input', (e) => {
-          const i = Number(e.target.dataset.customIdx);
-          appState.customDraft[i].name = e.target.value;
-        });
-      });
-      document.querySelectorAll('.custom-file-input').forEach(inp => {
-        inp.addEventListener('change', (e) => {
-          const file = e.target.files?.[0];
-          const i = Number(e.target.dataset.customFile);
-          if (!file) return;
-          if (file.size > 350 * 1024) {
-            showToast('Fotoğraf çok büyük (maks. 350 KB önerilir).', 'warning');
-          }
-          const reader = new FileReader();
-          reader.onload = () => {
-            appState.customDraft[i].image = String(reader.result);
-            render();
-          };
-          reader.readAsDataURL(file);
-        });
-      });
+      document.querySelectorAll('.custom-name-input').forEach(inp => inp.addEventListener('input', (e) => { appState.customDraft[Number(e.target.dataset.customIdx)].name = e.target.value; }));
+      document.querySelectorAll('.custom-file-input').forEach(inp => inp.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { appState.customDraft[Number(e.target.dataset.customFile)].image = String(r.result); render(); };
+        r.readAsDataURL(f);
+      }));
       document.getElementById('btn-fill-sample')?.addEventListener('click', () => {
         appState.customDraft = SAMPLE_CUSTOM_NAMES.map((n, i) => ({ id: i + 1, name: n, image: '' }));
-        SFX.click();
-        showToast('40 örnek karakter dolduruldu!', 'success');
-        render();
+        showToast('40 örnek karakter dolduruldu!', 'success'); render();
       });
       document.getElementById('btn-clear-custom')?.addEventListener('click', () => {
-        appState.customDraft = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, name: '', image: '' }));
-        SFX.click();
-        render();
+        appState.customDraft = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, name: '', image: '' })); render();
       });
       document.getElementById('btn-create-custom')?.addEventListener('click', () => {
-        const list = validateCustomDraft();
-        if (list) createRoom('custom', list, false);
-      });
-      document.getElementById('btn-create-custom-bot')?.addEventListener('click', () => {
-        const list = validateCustomDraft();
-        if (list) createRoom('custom', list, true);
+        const list = validateCustomDraft(); if (list) createRoom('custom', list);
       });
 
-      // Join
-      const joinName = document.getElementById('input-join-name');
-      joinName?.addEventListener('input', (e) => {
-        appState.playerName = e.target.value;
-        safeStorage.set(PLAYER_NAME_KEY, appState.playerName);
-      });
-      document.getElementById('btn-submit-join')?.addEventListener('click', () => {
-        joinRoom(document.getElementById('input-room-code')?.value);
-      });
-      document.getElementById('input-room-code')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') joinRoom(e.target.value);
-      });
+      document.getElementById('input-join-name')?.addEventListener('input', (e) => { appState.playerName = e.target.value; safeStorage.set(PLAYER_NAME_KEY, appState.playerName); });
+      document.getElementById('btn-submit-join')?.addEventListener('click', () => joinRoom(document.getElementById('input-room-code')?.value));
+      document.getElementById('input-room-code')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(e.target.value); });
 
-      // Lobby
       document.getElementById('btn-copy-code')?.addEventListener('click', () => copyText(appState.roomCode || ''));
-      document.getElementById('btn-toggle-ready')?.addEventListener('click', toggleReady);
-      document.getElementById('btn-confirm-custom-guest')?.addEventListener('click', confirmCustomPoolForGuest);
-      document.getElementById('btn-start-match')?.addEventListener('click', startMatch);
+      document.getElementById('btn-share-link')?.addEventListener('click', () => shareRoomLink(appState.roomCode || ''));
+      document.getElementById('btn-toggle-ready')?.addEventListener('click', () => socket.emit('player:toggleReady'));
+      document.getElementById('btn-confirm-custom-guest')?.addEventListener('click', () => socket.emit('player:confirmCustomList'));
+      document.getElementById('btn-start-match')?.addEventListener('click', () => socket.emit('game:start'));
       document.getElementById('btn-leave-lobby')?.addEventListener('click', leaveToMenu);
 
-      // Game
       document.querySelectorAll('.char-card[data-char-id]').forEach(card => {
         card.addEventListener('click', () => {
           const id = Number(card.dataset.charId);
           if (!appState.room) return;
-          if (appState.room.phase === 'select-secret') {
-            chooseSecretCharacter(id);
-          } else if (appState.room.phase === 'playing') {
-            toggleEliminate(id);
-          }
+          if (appState.room.phase === 'select-secret') socket.emit('game:selectSecret', { charId: id });
+          else if (appState.room.phase === 'playing') toggleEliminate(id);
         });
       });
 
-      const qInput = document.getElementById('input-question');
-      qInput?.addEventListener('input', (e) => { appState.questionInput = e.target.value; });
+      document.getElementById('input-question')?.addEventListener('input', (e) => { appState.questionInput = e.target.value; });
       document.getElementById('form-ask-question')?.addEventListener('submit', (e) => {
         e.preventDefault();
-        sendQuestion(appState.questionInput);
+        const q = (appState.questionInput || '').trim();
+        if (!q) { showToast('Lütfen bir soru yaz.', 'warning'); return; }
+        socket.emit('game:ask', { text: q });
+        appState.questionInput = '';
+        SFX.message();
       });
-      document.getElementById('btn-answer-yes')?.addEventListener('click', () => answerQuestion('EVET'));
-      document.getElementById('btn-answer-no')?.addEventListener('click', () => answerQuestion('HAYIR'));
-      document.getElementById('btn-complete-elim')?.addEventListener('click', completeElimination);
+      document.getElementById('btn-answer-yes')?.addEventListener('click', () => socket.emit('game:answer', { answer: 'EVET' }));
+      document.getElementById('btn-answer-no')?.addEventListener('click', () => socket.emit('game:answer', { answer: 'HAYIR' }));
+      document.getElementById('btn-complete-elim')?.addEventListener('click', () => socket.emit('game:completeElimination'));
       document.getElementById('btn-open-guess-modal')?.addEventListener('click', openGuessModal);
-      document.getElementById('btn-guess-last')?.addEventListener('click', (e) => makeFinalGuess(Number(e.currentTarget.dataset.guessId)));
-      document.getElementById('btn-rematch')?.addEventListener('click', requestRematch);
+      document.getElementById('btn-guess-last')?.addEventListener('click', (e) => socket.emit('game:guess', { charId: Number(e.currentTarget.dataset.guessId) }));
+      document.getElementById('btn-rematch')?.addEventListener('click', () => socket.emit('game:rematch'));
       document.getElementById('btn-leave-game')?.addEventListener('click', leaveToMenu);
 
-      // Settings
       document.getElementById('settings-toggle-theme')?.addEventListener('click', () => {
-        appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
-        safeStorage.set(THEME_KEY, appState.theme);
-        applyTheme();
-        render();
+        appState.theme = appState.theme === 'dark' ? 'light' : 'dark'; safeStorage.set(THEME_KEY, appState.theme); applyTheme(); render();
       });
-      document.getElementById('settings-toggle-mute')?.addEventListener('click', () => {
-        SFX.muted = !SFX.muted;
-        render();
-      });
+      document.getElementById('settings-toggle-mute')?.addEventListener('click', () => { SFX.muted = !SFX.muted; render(); });
       document.getElementById('settings-save')?.addEventListener('click', () => {
-        const val = document.getElementById('settings-player-name')?.value?.trim();
-        if (val) {
-          appState.playerName = val;
-          safeStorage.set(PLAYER_NAME_KEY, val);
-        }
-        showToast('Ayarlar kaydedildi!', 'success');
-        appState.view = 'menu';
-        render();
+        const v = document.getElementById('settings-player-name')?.value?.trim();
+        if (v) { appState.playerName = v; safeStorage.set(PLAYER_NAME_KEY, v); }
+        showToast('Ayarlar kaydedildi!', 'success'); appState.view = 'menu'; render();
       });
     }
 
-    // Header Global Controls
     document.getElementById('btn-logo-home').addEventListener('click', () => {
-      SFX.click();
       if (appState.room && appState.room.phase === 'playing') {
-        openModal(`
-          <h3 class="text-lg font-black mb-2">Ana Menüye Dön?</h3>
-          <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Oyun devam ediyor. Menüye dönersen daha sonra oda koduyla geri bağlanabilirsin.</p>
-          <div class="flex justify-end gap-2">
-            <button id="cancel-home" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Vazgeç</button>
-            <button id="confirm-home" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-bold">Menüye Dön</button>
-          </div>
-        `);
-        document.getElementById('cancel-home')?.addEventListener('click', closeModal);
-        document.getElementById('confirm-home')?.addEventListener('click', () => { closeModal(); leaveToMenu(); });
-      } else {
-        leaveToMenu();
-      }
+        openModal(`<h3 class="text-lg font-black mb-2">Ana Menüye Dön?</h3><p class="text-sm text-slate-600 mb-5">Oyun devam ediyor. Menüye dönersen bağlantı oturumu kapatılır.</p><div class="flex justify-end gap-2"><button id="c-home" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-semibold">Vazgeç</button><button id="ok-home" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-bold">Çık</button></div>`);
+        document.getElementById('c-home')?.addEventListener('click', closeModal);
+        document.getElementById('ok-home')?.addEventListener('click', () => { closeModal(); leaveToMenu(); });
+      } else leaveToMenu();
     });
-
-    document.getElementById('btn-mute').addEventListener('click', () => {
-      SFX.muted = !SFX.muted;
-      showToast(SFX.muted ? 'Sesler kapatıldı.' : 'Sesler açıldı.', 'info');
-    });
-
-    document.getElementById('btn-theme').addEventListener('click', () => {
-      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
-      safeStorage.set(THEME_KEY, appState.theme);
-      applyTheme();
-      SFX.click();
-    });
-
+    document.getElementById('btn-mute').addEventListener('click', () => { SFX.muted = !SFX.muted; showToast(SFX.muted ? 'Ses kapatıldı.' : 'Ses açıldı.'); });
+    document.getElementById('btn-theme').addEventListener('click', () => { appState.theme = appState.theme === 'dark' ? 'light' : 'dark'; safeStorage.set(THEME_KEY, appState.theme); applyTheme(); });
     document.getElementById('btn-settings-top').addEventListener('click', () => {
-      SFX.click();
-      if (!appState.room) {
-        appState.view = 'settings';
-        render();
-      } else {
-        openModal(`
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-black">Hızlı Ayarlar</h3>
-            <button id="m-close" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-semibold">Tema</span>
-              <button id="m-theme" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">${appState.theme === 'dark' ? 'Açık Mod' : 'Koyu Mod'}</button>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-semibold">Ses</span>
-              <button id="m-mute" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">${SFX.muted ? 'Kapalı' : 'Açık'}</button>
-            </div>
-          </div>
-        `);
-        document.getElementById('m-close')?.addEventListener('click', closeModal);
-        document.getElementById('m-theme')?.addEventListener('click', () => {
-          appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
-          safeStorage.set(THEME_KEY, appState.theme);
-          applyTheme();
-          closeModal();
-        });
-        document.getElementById('m-mute')?.addEventListener('click', () => {
-          SFX.muted = !SFX.muted;
-          closeModal();
-        });
-      }
+      if (!appState.room) { appState.view = 'settings'; render(); }
+      else openModal(`<div class="flex items-center justify-between mb-4"><h3 class="text-lg font-black">Hızlı Ayarlar</h3><button id="m-x" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button></div><div class="space-y-3"><div class="flex justify-between"><span class="text-sm font-semibold">Tema</span><button id="m-t" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">${appState.theme === 'dark' ? 'Açık Mod' : 'Koyu Mod'}</button></div><div class="flex justify-between"><span class="text-sm font-semibold">Ses</span><button id="m-m" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">${SFX.muted ? 'Kapalı' : 'Açık'}</button></div></div>`);
+      document.getElementById('m-x')?.addEventListener('click', closeModal);
+      document.getElementById('m-t')?.addEventListener('click', () => { appState.theme = appState.theme === 'dark' ? 'light' : 'dark'; safeStorage.set(THEME_KEY, appState.theme); applyTheme(); closeModal(); });
+      document.getElementById('m-m')?.addEventListener('click', () => { SFX.muted = !SFX.muted; closeModal(); });
     });
 
-    // Initial render
     window.addEventListener('DOMContentLoaded', () => {
+      if (inviteCodeFromUrl) appState.view = 'join';
       render();
     });
   </script>
